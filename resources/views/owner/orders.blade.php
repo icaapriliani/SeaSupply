@@ -34,6 +34,10 @@
            class="ss-chip {{ request('status') === 'completed' ? 'active' : '' }}" style="padding:5px 12px;font-size:11px;">
             Selesai ({{ $counts['completed'] ?? 0 }})
         </a>
+        <a href="{{ route('owner.orders.spk_priority') }}" 
+           class="ss-btn ss-btn--primary ss-btn--sm" style="padding:5px 12px;font-size:11px;">
+            🎯 Prioritas SPK TOPSIS
+        </a>
     </div>
 </div>
 
@@ -97,7 +101,14 @@
                     </td>
 
                     {{-- Tindakan --}}
-                    <td style="text-align:right;">
+                    <td style="text-align:right;white-space:nowrap;">
+                        <a href="{{ route('owner.orders.receipt', $o['order_code']) }}"
+                           target="_blank"
+                           class="ss-btn ss-btn--outline ss-btn--sm"
+                           style="margin-right:4px;"
+                           title="Cetak Nota / Surat Jalan">
+                            🖨️ Nota
+                        </a>
                         <button class="ss-btn ss-btn--outline ss-btn--sm btn-manage-order"
                                 data-order="{{ json_encode($o) }}">
                             Ubah Status

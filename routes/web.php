@@ -61,6 +61,8 @@ Route::prefix('owner')->name('owner.')->middleware(['auth', 'store.role:owner'])
     Route::delete('/products/{id}',                    [OwnerController::class, 'destroyProduct'])->name('products.destroy');
 
     Route::get('/orders',                              [OwnerController::class, 'orders'])->name('orders');
+    Route::get('/orders/spk-priority',                 [OwnerController::class, 'spkPriority'])->name('orders.spk_priority');
+    Route::get('/orders/{orderCode}/receipt',          [OwnerController::class, 'printReceipt'])->name('orders.receipt');
     Route::patch('/orders/{orderCode}/status',         [OwnerController::class, 'updateOrderStatus'])->name('orders.update_status');
     Route::patch('/orders/{orderCode}/verify-payment', [OwnerController::class, 'verifyPayment'])->name('orders.verify_payment');
 

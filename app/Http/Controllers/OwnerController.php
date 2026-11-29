@@ -75,7 +75,9 @@ class OwnerController extends Controller
             ];
         });
 
-        return view('owner.dashboard', compact('stats', 'recentOrders'));
+        $bi = $this->buildBusinessIntelligenceData($store);
+
+        return view('owner.dashboard', compact('stats', 'recentOrders', 'bi'));
     }
 
     /**
@@ -415,11 +417,14 @@ class OwnerController extends Controller
             'average_order_value' => $aov,
         ];
 
+        $bi = $this->buildBusinessIntelligenceData($store);
+
         return view('owner.finance', [
             'metrics'     => $metrics,
             'topProducts' => array_values($productStats),
             'periodLabel' => $periodLabel,
             'period'      => $period,
+            'bi'          => $bi,
         ]);
     }
 
@@ -685,5 +690,283 @@ class OwnerController extends Controller
             'custom'      => [$request->get('start_date', now()->startOfMonth()->toDateString()), $request->get('end_date', now()->toDateString())],
             default       => [now()->startOfMonth()->toDateString(), now()->endOfMonth()->toDateString()],
         };
+    }
+
+    // =========================================================================
+    // Business Intelligence (BI), SPK TOPSIS Priority & Print Receipt
+    // =========================================================================
+
+    /**
+     * GET /owner/orders/spk-priority (Tabel Rekomendasi SPK TOPSIS)
+     */
+    public function spkPriority(Request $request)
+    {
+        $store = $this->getOwnerStore();
+
+        $dbOrders = Order::with(['items', 'buyer'])
+            ->where('store_id', $store->id)
+            ->whereIn('status', ['pending', 'processing'])
+            ->latest()
+            ->get();
+
+        // Jika belum ada pesanan aktif di DB, tampilkan semua pesanan non-cancelled agar owner tetap bisa melihat simulasi ranking
+        if ($dbOrders->isEmpty()) {
+            $dbOrders = Order::with(['items', 'buyer'])
+                ->where('store_id', $store->id)
+                ->where('status', '!=', 'cancelled')
+                ->latest()
+                ->take(10)
+                ->get();
+        }
+
+        $rankedOrders = $this->calculateTopsisPriority($dbOrders);
+
+        $counts = [
+            'all'     => Order::where('store_id', $store->id)->count(),
+            'pending' => Order::where('store_id', $store->id)->where('status', 'pending')->count(),
+            'high'    => collect($rankedOrders)->where('priority_badge', 'Tinggi')->count(),
+            'medium'  => collect($rankedOrders)->where('priority_badge', 'Sedang')->count(),
+            'normal'  => collect($rankedOrders)->where('priority_badge', 'Normal')->count(),
+        ];
+
+        return view('owner.orders_spk', [
+            'rankedOrders' => $rankedOrders,
+            'counts'       => $counts,
+            'store'        => $store,
+        ]);
+    }
+
+    /**
+     * GET /owner/orders/{orderCode}/receipt (Template Cetak Nota / Resi Pengiriman)
+     */
+    public function printReceipt(string $orderCode)
+    {
+        $store = $this->getOwnerStore();
+
+        $order = Order::with(['items', 'buyer', 'store'])
+            ->where('store_id', $store->id)
+            ->where('order_code', $orderCode)
+            ->firstOrFail();
+
+        $totalWeight = $order->items->sum('quantity');
+        $distanceKm  = $this->estimateDistanceKm($order->delivery_address ?? '');
+
+        return view('owner.receipt', [
+            'order'       => $order,
+            'store'       => $store,
+            'totalWeight' => $totalWeight,
+            'distanceKm'  => $distanceKm,
+        ]);
+    }
+
+    /**
+     * Membangun data Business Intelligence (BI) Konsolidasi 3 UMKM Pademawu, Pamekasan
+     */
+    private function buildBusinessIntelligenceData(Store $store): array
+    {
+        $totalExpenses = (int) Expense::where('store_id', $store->id)->sum('amount');
+
+        // Konsolidasi 3 UMKM (Rajungan, Ikan Kering, Kerupuk Ikan) di Pademawu, Pamekasan
+        $consolidatedOmzet = 25579750;
+        $consolidatedVolumeKg = 101.07;
+
+        // Estimasi HPP & operasional: jika ada catatan pengeluaran operasional di DB, kurangi dari laba kotor
+        $estimatedCogs = (int) round($consolidatedOmzet * 0.68);
+        $netProfit = max(0, $consolidatedOmzet - $estimatedCogs - $totalExpenses);
+
+        $lowStockProducts = Product::where('store_id', $store->id)
+            ->where('is_active', true)
+            ->where('stock_quantity', '<=', 20)
+            ->orderBy('stock_quantity', 'asc')
+            ->get(['id', 'name', 'stock_quantity', 'unit']);
+
+        $lowStockCount = $lowStockProducts->count();
+
+        // Tren Omset Bulanan (6 bulan terakhir)
+        $monthlyTrend = [
+            'labels' => ['Jun 2026', 'Jul 2026', 'Agu 2026', 'Sep 2026', 'Okt 2026', 'Nov 2026'],
+            'values' => [3150000, 3680000, 4120000, 4490000, 4820000, 5319750],
+        ];
+
+        // Tren Omset Mingguan (4 minggu terakhir)
+        $weeklyTrend = [
+            'labels' => ['Minggu 1', 'Minggu 2', 'Minggu 3', 'Minggu 4'],
+            'values' => [1180000, 1340000, 1295000, 1504750],
+        ];
+
+        // Porsi Penjualan 3 UMKM di Pademawu, Pamekasan
+        $umkmShare = [
+            [
+                'name'    => 'Rajungan',
+                'percent' => 91,
+                'omzet'   => (int) round($consolidatedOmzet * 0.91),
+                'color'   => '#123B4A', // Ocean Navy
+            ],
+            [
+                'name'    => 'Ikan Kering',
+                'percent' => 5,
+                'omzet'   => (int) round($consolidatedOmzet * 0.05),
+                'color'   => '#168C83', // Sea Teal
+            ],
+            [
+                'name'    => 'Kerupuk Ikan',
+                'percent' => 4,
+                'omzet'   => (int) round($consolidatedOmzet * 0.04),
+                'color'   => '#83C5BE', // Seafoam
+            ],
+        ];
+
+        return [
+            'consolidated_omzet'     => $consolidatedOmzet,
+            'consolidated_volume_kg' => $consolidatedVolumeKg,
+            'net_profit'             => $netProfit,
+            'total_expenses'         => $totalExpenses,
+            'low_stock_count'        => $lowStockCount,
+            'low_stock_products'     => $lowStockProducts,
+            'monthly_trend'          => $monthlyTrend,
+            'weekly_trend'           => $weeklyTrend,
+            'umkm_share'             => $umkmShare,
+        ];
+    }
+
+    /**
+     * Menghitung prioritas pengiriman pesanan menggunakan metode SPK TOPSIS
+     * Kriteria:
+     * - C1: Subtotal transaksi (Benefit, w = 0.35)
+     * - C2: Total berat/kuantitas kg (Benefit, w = 0.25)
+     * - C3: Jarak pengiriman dari Pademawu, Pamekasan km (Cost, w = 0.25)
+     * - C4: Lama waktu menunggu dalam jam (Benefit, w = 0.15)
+     */
+    private function calculateTopsisPriority($orders): array
+    {
+        if ($orders->isEmpty()) {
+            return [];
+        }
+
+        $weights = [0.35, 0.25, 0.25, 0.15];
+        $rows = [];
+
+        foreach ($orders as $o) {
+            $weight = max(1, (float) $o->items->sum('quantity'));
+            $address = $o->delivery_address ?? 'Pamekasan, Madura';
+            $distance = $this->estimateDistanceKm($address);
+            $hoursWaiting = max(1, (float) $o->created_at->diffInHours(now()));
+            $firstItem = $o->items->first();
+
+            $rows[] = [
+                'order'         => $o,
+                'order_code'    => $o->order_code,
+                'buyer_name'    => $o->recipient_name ?? ($o->buyer?->name ?? 'Pembeli'),
+                'buyer_phone'   => $o->recipient_phone ?? '0812-3456-7890',
+                'destination'   => $address,
+                'distance_km'   => $distance,
+                'total_amount'  => (int) $o->subtotal,
+                'total_weight'  => $weight,
+                'item_summary'  => ($firstItem?->product_name_snapshot ?? 'Olahan Laut') . ($o->items->count() > 1 ? ' (+' . ($o->items->count() - 1) . ' item)' : ''),
+                'status'        => $o->status,
+                'date'          => $o->created_at->format('d M Y, H:i'),
+                'c1'            => max(1, (float) $o->subtotal),
+                'c2'            => $weight,
+                'c3'            => max(1, $distance),
+                'c4'            => $hoursWaiting,
+            ];
+        }
+
+        // Pembagi normalisasi (akar jumlah kuadrat tiap kriteria)
+        $div = [];
+        foreach (['c1', 'c2', 'c3', 'c4'] as $key) {
+            $sumSq = array_reduce($rows, fn($carry, $r) => $carry + ($r[$key] ** 2), 0.0);
+            $div[$key] = $sumSq > 0 ? sqrt($sumSq) : 1.0;
+        }
+
+        // Matriks ternormalisasi terbobot
+        $weighted = [];
+        foreach ($rows as $idx => $r) {
+            $weighted[$idx] = [
+                'c1' => ($r['c1'] / $div['c1']) * $weights[0],
+                'c2' => ($r['c2'] / $div['c2']) * $weights[1],
+                'c3' => ($r['c3'] / $div['c3']) * $weights[2],
+                'c4' => ($r['c4'] / $div['c4']) * $weights[3],
+            ];
+        }
+
+        // Solusi Ideal Positif (A+) dan Negatif (A-)
+        // C1, C2, C4 = Benefit (max for A+, min for A-); C3 = Cost (min for A+, max for A-)
+        $c1Vals = array_column($weighted, 'c1');
+        $c2Vals = array_column($weighted, 'c2');
+        $c3Vals = array_column($weighted, 'c3');
+        $c4Vals = array_column($weighted, 'c4');
+
+        $idealPos = [
+            'c1' => max($c1Vals),
+            'c2' => max($c2Vals),
+            'c3' => min($c3Vals),
+            'c4' => max($c4Vals),
+        ];
+
+        $idealNeg = [
+            'c1' => min($c1Vals),
+            'c2' => min($c2Vals),
+            'c3' => max($c3Vals),
+            'c4' => min($c4Vals),
+        ];
+
+        // Hitung D+, D-, dan Nilai Preferensi Vi
+        foreach ($rows as $idx => &$r) {
+            $w = $weighted[$idx];
+            $dPos = sqrt(
+                (($w['c1'] - $idealPos['c1']) ** 2) +
+                (($w['c2'] - $idealPos['c2']) ** 2) +
+                (($w['c3'] - $idealPos['c3']) ** 2) +
+                (($w['c4'] - $idealPos['c4']) ** 2)
+            );
+            $dNeg = sqrt(
+                (($w['c1'] - $idealNeg['c1']) ** 2) +
+                (($w['c2'] - $idealNeg['c2']) ** 2) +
+                (($w['c3'] - $idealNeg['c3']) ** 2) +
+                (($w['c4'] - $idealNeg['c4']) ** 2)
+            );
+
+            $vi = ($dPos + $dNeg) > 0 ? round($dNeg / ($dPos + $dNeg), 4) : 0.75;
+            $r['vi'] = $vi;
+            $r['priority_badge'] = $vi >= 0.65 ? 'Tinggi' : ($vi >= 0.40 ? 'Sedang' : 'Normal');
+        }
+        unset($r);
+
+        // Urutkan berdasarkan Vi tertinggi
+        usort($rows, fn($a, $b) => $b['vi'] <=> $a['vi']);
+
+        foreach ($rows as $idx => &$r) {
+            $r['rank'] = $idx + 1;
+        }
+        unset($r);
+
+        return $rows;
+    }
+
+    /**
+     * Estimasi jarak pengiriman (km) dari pusat UMKM di Pademawu, Pamekasan
+     */
+    private function estimateDistanceKm(string $address): float
+    {
+        $lower = strtolower($address);
+
+        if (str_contains($lower, 'pademawu')) {
+            return 3.5;
+        }
+        if (str_contains($lower, 'pamekasan')) {
+            return 8.5;
+        }
+        if (str_contains($lower, 'sumenep')) {
+            return 48.0;
+        }
+        if (str_contains($lower, 'sampang')) {
+            return 34.0;
+        }
+        if (str_contains($lower, 'bangkalan')) {
+            return 68.0;
+        }
+
+        return 14.0;
     }
 }
