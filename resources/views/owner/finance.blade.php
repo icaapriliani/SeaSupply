@@ -94,6 +94,9 @@
     </div>
 </section>
 
+{{-- ── 1B. VISUALISASI BUSINESS INTELLIGENCE (BI) OWNER ────────────── --}}
+@include('owner.partials.bi-dashboard')
+
 {{-- ── 2. BREAKDOWN PRODUK TERLARIS (Top Selling Products) ─────────── --}}
 <section class="ss-surface-card" style="margin-bottom:var(--sp-6);">
     <div style="margin-bottom:var(--sp-4);">

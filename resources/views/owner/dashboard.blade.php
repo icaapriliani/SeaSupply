@@ -52,6 +52,9 @@
     </div>
 </section>
 
+{{-- ── 1B. VISUALISASI BUSINESS INTELLIGENCE (BI) OWNER ────────────── --}}
+@include('owner.partials.bi-dashboard')
+
 {{-- ── 2. PESANAN TERBARU (Wireframe C Table) ─────────────────────── --}}
 <section class="ss-surface-card" style="margin-bottom:var(--sp-6);" aria-label="Tabel Pesanan Terbaru">
     
