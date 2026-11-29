@@ -13,6 +13,7 @@ use App\Models\Category;
 use App\Models\StoreMembership;
 use App\Models\User;
 use App\Models\Expense;
+use App\Services\TopsisService;
 use Illuminate\Support\Facades\Auth;
 
 class OwnerController extends Controller
@@ -290,7 +291,10 @@ class OwnerController extends Controller
         ]);
 
         $store = $this->getOwnerStore();
-        $order = Order::with('items')->where('store_id', $store->id)->where('order_code', $orderCode)->firstOrFail();
+        $order = Order::with('items')
+            ->whereIn('store_id', $this->getOwnedStoreIds($store))
+            ->where('order_code', $orderCode)
+            ->firstOrFail();
 
         return DB::transaction(function () use ($order, $validated) {
             $oldStatus = $order->status;
@@ -699,41 +703,155 @@ class OwnerController extends Controller
     /**
      * GET /owner/orders/spk-priority (Tabel Rekomendasi SPK TOPSIS)
      */
-    public function spkPriority(Request $request)
+    public function spkPriority(Request $request, TopsisService $topsisService)
     {
         $store = $this->getOwnerStore();
+        $ownerStoreIds = $this->getOwnedStoreIds($store);
 
-        $dbOrders = Order::with(['items', 'buyer'])
-            ->where('store_id', $store->id)
-            ->whereIn('status', ['pending', 'processing'])
+        // Prioritaskan pesanan berstatus 'processing' atau 'paid' lintas toko milik owner
+        $dbOrders = Order::with(['items', 'buyer', 'store'])
+            ->whereIn('store_id', $ownerStoreIds)
+            ->whereIn('status', ['processing', 'paid'])
             ->latest()
             ->get();
 
-        // Jika belum ada pesanan aktif di DB, tampilkan semua pesanan non-cancelled agar owner tetap bisa melihat simulasi ranking
+        // Fallback jika belum ada yang berstatus processing/paid: ambil pending/aktif
         if ($dbOrders->isEmpty()) {
-            $dbOrders = Order::with(['items', 'buyer'])
-                ->where('store_id', $store->id)
+            $dbOrders = Order::with(['items', 'buyer', 'store'])
+                ->whereIn('store_id', $ownerStoreIds)
                 ->where('status', '!=', 'cancelled')
                 ->latest()
                 ->take(10)
                 ->get();
         }
 
-        $rankedOrders = $this->calculateTopsisPriority($dbOrders);
+        $topsisResult = $topsisService->calculateWithDetails($dbOrders);
+        $rankedOrders = $topsisResult['ranked_orders'];
 
         $counts = [
-            'all'     => Order::where('store_id', $store->id)->count(),
-            'pending' => Order::where('store_id', $store->id)->where('status', 'pending')->count(),
+            'all'     => Order::whereIn('store_id', $ownerStoreIds)->count(),
+            'pending' => Order::whereIn('store_id', $ownerStoreIds)->where('status', 'pending')->count(),
             'high'    => collect($rankedOrders)->where('priority_badge', 'Tinggi')->count(),
             'medium'  => collect($rankedOrders)->where('priority_badge', 'Sedang')->count(),
             'normal'  => collect($rankedOrders)->where('priority_badge', 'Normal')->count(),
         ];
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'data' => [
+                    'ranked_orders'     => $rankedOrders,
+                    'criteria'          => $topsisResult['criteria'],
+                    'normalized_matrix' => $topsisResult['normalized_matrix'],
+                    'weighted_matrix'   => $topsisResult['weighted_matrix'],
+                    'ideal_positive'    => $topsisResult['ideal_positive'],
+                    'ideal_negative'    => $topsisResult['ideal_negative'],
+                    'counts'            => $counts,
+                ],
+                'message' => 'OK',
+            ]);
+        }
 
         return view('owner.orders_spk', [
             'rankedOrders' => $rankedOrders,
             'counts'       => $counts,
             'store'        => $store,
         ]);
+    }
+
+    /**
+     * GET /owner/finance/summary
+     * Endpoint agregasi data omset penjualan, beban operasional (expenses),
+     * estimasi gaji pegawai, serta laba bersih untuk grafik visual dashboard BI.
+     */
+    public function financialSummary(Request $request)
+    {
+        $store = $this->getOwnerStore();
+        $summary = $this->buildConsolidatedFinancialSummary($store);
+
+        return response()->json([
+            'data'    => $summary,
+            'message' => 'OK',
+        ]);
+    }
+
+    /**
+     * Daftar ID seluruh toko yang dimiliki owner (termasuk 3 UMKM simulasi jika sudah di-seed)
+     */
+    private function getOwnedStoreIds(Store $primaryStore): array
+    {
+        $userId = Auth::id();
+        if ($userId) {
+            $memberStoreIds = StoreMembership::where('user_id', $userId)
+                ->where('role', 'owner')
+                ->where('status', 'active')
+                ->pluck('store_id')
+                ->all();
+
+            if (!empty($memberStoreIds)) {
+                return array_values(array_unique(array_merge([$primaryStore->id], $memberStoreIds)));
+            }
+        }
+
+        return [$primaryStore->id];
+    }
+
+    /**
+     * Agregasi keuangan riil dari tabel stores, orders, order_items, dan expenses
+     */
+    private function buildConsolidatedFinancialSummary(Store $primaryStore): array
+    {
+        $storeIds = $this->getOwnedStoreIds($primaryStore);
+        $stores = Store::whereIn('id', $storeIds)->get();
+
+        $totalOmzet = (int) Order::whereIn('store_id', $storeIds)
+            ->where('status', '!=', 'cancelled')
+            ->sum('subtotal');
+
+        $allExpenses = Expense::whereIn('store_id', $storeIds)->get();
+        $totalExpenses = (int) $allExpenses->sum('amount');
+
+        // Pisahkan gaji pegawai (jika tercatat di expenses) vs beban operasional non-gaji
+        $salaryExpenses = (int) $allExpenses->filter(function ($exp) {
+            return str_contains(strtolower($exp->title), 'gaji');
+        })->sum('amount');
+
+        $operationalExpenses = max(0, $totalExpenses - $salaryExpenses);
+
+        // Jika gaji belum tercatat di tabel expenses, gunakan estimasi gaji standar 3 UMKM (625rb + 700rb + 650rb)
+        $estimatedSalaries = $salaryExpenses > 0 ? $salaryExpenses : 1975000;
+        $netProfit = $totalOmzet - $operationalExpenses - $estimatedSalaries;
+
+        $totalVolumeKg = (float) Order::whereIn('store_id', $storeIds)
+            ->where('status', '!=', 'cancelled')
+            ->with('items')
+            ->get()
+            ->sum(fn ($o) => $o->items->sum('quantity'));
+
+        $umkmBreakdown = $stores->map(function ($s) {
+            $omzet = (int) Order::where('store_id', $s->id)
+                ->where('status', '!=', 'cancelled')
+                ->sum('subtotal');
+            $storeExpenses = (int) Expense::where('store_id', $s->id)->sum('amount');
+
+            return [
+                'store_id'       => $s->id,
+                'name'           => $s->name,
+                'location_label' => $s->location_label,
+                'omzet'          => $omzet,
+                'expenses'       => $storeExpenses,
+                'net_profit'     => $omzet - $storeExpenses,
+            ];
+        })->values();
+
+        return [
+            'total_omzet'          => $totalOmzet,
+            'total_volume_kg'      => $totalVolumeKg,
+            'operational_expenses' => $operationalExpenses,
+            'estimated_salaries'   => $estimatedSalaries,
+            'total_expenses'       => $totalExpenses,
+            'net_profit'           => $netProfit,
+            'umkm_breakdown'       => $umkmBreakdown,
+        ];
     }
 
     /**
@@ -744,16 +862,16 @@ class OwnerController extends Controller
         $store = $this->getOwnerStore();
 
         $order = Order::with(['items', 'buyer', 'store'])
-            ->where('store_id', $store->id)
+            ->whereIn('store_id', $this->getOwnedStoreIds($store))
             ->where('order_code', $orderCode)
             ->firstOrFail();
 
         $totalWeight = $order->items->sum('quantity');
-        $distanceKm  = $this->estimateDistanceKm($order->delivery_address ?? '');
+        $distanceKm  = app(TopsisService::class)->estimateDistanceKm($order->delivery_address ?? '');
 
         return view('owner.receipt', [
             'order'       => $order,
-            'store'       => $store,
+            'store'       => $order->store ?? $store,
             'totalWeight' => $totalWeight,
             'distanceKm'  => $distanceKm,
         ]);

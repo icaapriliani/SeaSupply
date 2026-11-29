@@ -67,6 +67,7 @@ Route::prefix('owner')->name('owner.')->middleware(['auth', 'store.role:owner'])
     Route::patch('/orders/{orderCode}/verify-payment', [OwnerController::class, 'verifyPayment'])->name('orders.verify_payment');
 
     Route::get('/finance',                             [OwnerController::class, 'finance'])->name('finance');
+    Route::get('/finance/summary',                     [OwnerController::class, 'financialSummary'])->name('finance.summary');
 
     // FR-10: Buku Kas Operasional
     Route::get('/expenses',                            [OwnerController::class, 'expenses'])->name('expenses');
