@@ -58,7 +58,7 @@
     <div class="px-4 sm:px-5 py-3.5 bg-[#F7F9F8] border-b border-[#D9E1E2] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div class="text-xs text-[#25343A]">
             <strong class="text-[#123B4A]">Kriteria Pembobotan TOPSIS:</strong>
-            Subtotal Transaksi (35%) &bull; Berat Pesanan (25%) &bull; Jarak Pengiriman (25% Cost) &bull; Lama Menunggu (15%)
+            C1: Ongkos Kirim (Cost 20%) &bull; C2: Jarak Pengiriman (Cost 25%) &bull; C3: Kuantitas Pesanan (Benefit 25%) &bull; C4: Tingkat Keawetan (Benefit 30%)
         </div>
         <span class="text-xs font-medium text-[#168C83]">Asal: Pademawu, Pamekasan</span>
     </div>
@@ -165,6 +165,115 @@
         </table>
     </div>
 </section>
+
+{{-- ── TABEL SIMULASI SPK TOPSIS INDAH (GROUND TRUTH MATEMATIS) ──────── --}}
+@if(isset($indahSimulation['orders']) && count($indahSimulation['orders']) > 0)
+<section class="bg-white rounded-xl shadow-sm border border-[#83C5BE] overflow-hidden mb-8" aria-label="Simulasi SPK TOPSIS Indah">
+    <div class="px-4 sm:px-5 py-3.5 bg-[#EAF6F5] border-b border-[#83C5BE] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div class="flex items-center gap-2">
+            <span class="text-base">📊</span>
+            <div>
+                <h3 class="text-sm font-bold text-[#123B4A]">Simulasi Validasi SPK TOPSIS (Data Analisis Indah — 5 Sampel Pesanan)</h3>
+                <p class="text-xs text-[#25343A]">
+                    Rujukan matematis acuan pengujian: Pademawu, Pamekasan &rarr; Tujuan Pamekasan (8 km) &amp; Sumenep (55 km)
+                </p>
+            </div>
+        </div>
+        <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-[#123B4A] text-white">
+            Ground Truth Validasi
+        </span>
+    </div>
+
+    <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-[#D9E1E2] text-sm">
+            <thead class="bg-[#F7F9F8] text-[#123B4A]">
+                <tr>
+                    <th class="px-3.5 py-2.5 text-center font-semibold whitespace-nowrap">Ranking</th>
+                    <th class="px-3.5 py-2.5 text-left font-semibold whitespace-nowrap">Alternatif &amp; ID</th>
+                    <th class="px-3.5 py-2.5 text-left font-semibold">Produk Olahan Laut</th>
+                    <th class="px-3.5 py-2.5 text-left font-semibold whitespace-nowrap">Tujuan</th>
+                    <th class="px-3.5 py-2.5 text-right font-semibold whitespace-nowrap">C1 Ongkir</th>
+                    <th class="px-3.5 py-2.5 text-right font-semibold whitespace-nowrap">C2 Jarak</th>
+                    <th class="px-3.5 py-2.5 text-right font-semibold whitespace-nowrap">C3 Bobot</th>
+                    <th class="px-3.5 py-2.5 text-center font-semibold whitespace-nowrap">C4 Urgensi</th>
+                    <th class="px-3.5 py-2.5 text-right font-semibold whitespace-nowrap">D+</th>
+                    <th class="px-3.5 py-2.5 text-right font-semibold whitespace-nowrap">D-</th>
+                    <th class="px-3.5 py-2.5 text-left font-semibold whitespace-nowrap">Nilai Preferensi (V<sub>i</sub>)</th>
+                    <th class="px-3.5 py-2.5 text-center font-semibold whitespace-nowrap">Prioritas</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-[#D9E1E2] bg-white">
+                @foreach($indahSimulation['orders'] as $sim)
+                <tr class="hover:bg-[#F7F9F8] transition {{ $sim['rank'] === 1 ? 'bg-[#EAF6F5]/40 font-medium' : '' }}">
+                    <td class="px-3.5 py-2.5 text-center whitespace-nowrap">
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold {{ $sim['rank'] === 1 ? 'bg-[#123B4A] text-white' : ($sim['rank'] <= 3 ? 'bg-[#168C83] text-white' : 'bg-[#D9E1E2] text-[#25343A]') }}">
+                            Rank {{ $sim['rank'] }}
+                        </span>
+                    </td>
+                    <td class="px-3.5 py-2.5 whitespace-nowrap">
+                        <span class="text-xs font-bold text-[#123B4A]">{{ $sim['alt'] }}</span>
+                        <span class="text-xs text-[#66767B] font-mono">({{ $sim['order_code'] }})</span>
+                    </td>
+                    <td class="px-3.5 py-2.5 text-xs text-[#123B4A] font-medium">
+                        {{ $sim['product_name'] }}
+                    </td>
+                    <td class="px-3.5 py-2.5 text-xs text-[#25343A] whitespace-nowrap">
+                        {{ $sim['destination'] }}
+                    </td>
+                    <td class="px-3.5 py-2.5 text-right text-xs font-mono whitespace-nowrap">
+                        Rp {{ number_format($sim['c1'], 0, ',', '.') }}
+                    </td>
+                    <td class="px-3.5 py-2.5 text-right text-xs font-mono whitespace-nowrap">
+                        {{ $sim['c2'] }} km
+                    </td>
+                    <td class="px-3.5 py-2.5 text-right text-xs font-mono whitespace-nowrap">
+                        {{ $sim['c3'] }} kg
+                    </td>
+                    <td class="px-3.5 py-2.5 text-center text-xs whitespace-nowrap">
+                        <span class="inline-block px-1.5 py-0.5 rounded text-[11px] font-semibold bg-[#F7F9F8] text-[#123B4A] border border-[#D9E1E2]">
+                            Skor {{ $sim['c4'] }} ({{ $sim['c4_label'] }})
+                        </span>
+                    </td>
+                    <td class="px-3.5 py-2.5 text-right text-xs font-mono text-[#66767B] whitespace-nowrap">
+                        {{ number_format($sim['d_pos'], 4) }}
+                    </td>
+                    <td class="px-3.5 py-2.5 text-right text-xs font-mono text-[#66767B] whitespace-nowrap">
+                        {{ number_format($sim['d_neg'], 4) }}
+                    </td>
+                    <td class="px-3.5 py-2.5 whitespace-nowrap">
+                        <div class="flex items-center gap-2">
+                            <span class="font-mono text-xs font-bold text-[#123B4A]">
+                                {{ number_format($sim['vi'], 4) }}
+                            </span>
+                            <div class="w-16 bg-[#D9E1E2] rounded-full h-1.5 overflow-hidden">
+                                <div class="bg-[#168C83] h-1.5 rounded-full" style="width: {{ round($sim['vi'] * 100) }}%"></div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="px-3.5 py-2.5 text-center whitespace-nowrap">
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold {{ $sim['badge_class'] }}">
+                            {{ $sim['priority_badge'] }}
+                        </span>
+                    </td>
+                </tr>
+                @endforeach
+            </tbody>
+        </table>
+    </div>
+
+    {{-- Keterangan Normalisasi & Nilai Ideal --}}
+    <div class="px-4 py-2.5 bg-[#F7F9F8] border-t border-[#D9E1E2] text-[11px] text-[#66767B] flex flex-wrap items-center justify-between gap-3">
+        <div>
+            <strong>Penyebut Normalisasi (&radic;&Sigma;x&sup2;):</strong>
+            C1 = 65.711,49 &bull; C2 = 79,01 &bull; C3 = 19,98 &bull; C4 = 8,43
+        </div>
+        <div>
+            <strong>Solusi Ideal Positif (A+):</strong> [0,0365; 0,0253; 0,1877; 0,1780] &bull;
+            <strong>Ideal Negatif (A-):</strong> [0,1370; 0,1740; 0,0250; 0,0356]
+        </div>
+    </div>
+</section>
+@endif
 
 @endsection
 

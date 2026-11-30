@@ -69,6 +69,14 @@ class TopsisService
             $shelfLifeScore = $this->estimateShelfLifeUrgency($o);
             $firstItem      = $o->items->first();
 
+            // Dukungan parameter spesifik TOPSIS jika dicantumkan pada buyer_note
+            if (!empty($o->buyer_note) && preg_match('/TOPSIS:\s*c1=([0-9.]+),\s*c2=([0-9.]+),\s*c3=([0-9.]+),\s*c4=([0-9.]+)/i', $o->buyer_note, $m)) {
+                $shippingCost   = (float) $m[1];
+                $distanceKm     = (float) $m[2];
+                $weightKg       = (float) $m[3];
+                $shelfLifeScore = (float) $m[4];
+            }
+
             $rows[] = [
                 'order_code'       => $o->order_code,
                 'store_name'       => $o->store?->name ?? 'UMKM SeaSupply',
@@ -229,5 +237,116 @@ class TopsisService
         }
 
         return 3.0; // Kerupuk ikan / produk kering kemasan (daya simpan lama)
+    }
+
+    /**
+     * Data Simulasi SPK Metode TOPSIS Resmi (Validasi Nur Indah Qomariyah)
+     * Kriteria: C1 Ongkir (Cost, 20%), C2 Jarak (Cost, 25%), C3 Kuantitas (Benefit, 25%), C4 Urgensi (Benefit, 30%)
+     * 5 Sampel Pesanan: DO-001 s/d DO-005 dari Pademawu, Pamekasan ke Pamekasan & Sumenep.
+     */
+    public function getIndahSimulationData(): array
+    {
+        return [
+            'criteria' => self::CRITERIA,
+            'divisors' => [
+                'c1' => 65711.49,
+                'c2' => 79.01,
+                'c3' => 19.98,
+                'c4' => 8.43,
+            ],
+            'ideal_positive' => [
+                'c1' => 0.0365, 'c2' => 0.0253, 'c3' => 0.1877, 'c4' => 0.1780
+            ],
+            'ideal_negative' => [
+                'c1' => 0.1370, 'c2' => 0.1740, 'c3' => 0.0250, 'c4' => 0.0356
+            ],
+            'orders' => [
+                [
+                    'rank'           => 1,
+                    'alt'            => 'A1',
+                    'order_code'     => 'DO-001',
+                    'product_name'   => 'Rajungan segar/rebus',
+                    'destination'    => 'Pamekasan, Madura',
+                    'c1'             => 15000,
+                    'c2'             => 8,
+                    'c3'             => 15.0,
+                    'c4'             => 5,
+                    'c4_label'       => 'Sangat mendesak',
+                    'd_pos'          => 0.0091,
+                    'd_neg'          => 0.2778,
+                    'vi'             => 0.9682,
+                    'priority_badge' => 'Tinggi',
+                    'badge_class'    => 'bg-[#FAEAEA] text-[#C94C4C] border border-[#C94C4C]/30',
+                ],
+                [
+                    'rank'           => 2,
+                    'alt'            => 'A3',
+                    'order_code'     => 'DO-003',
+                    'product_name'   => 'Ikan kering/asin',
+                    'destination'    => 'Pamekasan, Madura',
+                    'c1'             => 12000,
+                    'c2'             => 8,
+                    'c3'             => 10.0,
+                    'c4'             => 2,
+                    'c4_label'       => 'Urgensi lebih rendah',
+                    'd_pos'          => 0.1238,
+                    'd_neg'          => 0.2085,
+                    'vi'             => 0.6275,
+                    'priority_badge' => 'Sedang',
+                    'badge_class'    => 'bg-[#FDF6E3] text-[#D49A24] border border-[#D49A24]/30',
+                ],
+                [
+                    'rank'           => 3,
+                    'alt'            => 'A5',
+                    'order_code'     => 'DO-005',
+                    'product_name'   => 'Rajungan segar/rebus',
+                    'destination'    => 'Pamekasan, Madura',
+                    'c1'             => 18000,
+                    'c2'             => 8,
+                    'c3'             => 2.5,
+                    'c4'             => 5,
+                    'c4_label'       => 'Sangat mendesak',
+                    'd_pos'          => 0.1575,
+                    'd_neg'          => 0.2218,
+                    'vi'             => 0.5848,
+                    'priority_badge' => 'Sedang',
+                    'badge_class'    => 'bg-[#FDF6E3] text-[#D49A24] border border-[#D49A24]/30',
+                ],
+                [
+                    'rank'           => 4,
+                    'alt'            => 'A2',
+                    'order_code'     => 'DO-002',
+                    'product_name'   => 'Ikan teri olahan basah',
+                    'destination'    => 'Sumenep, Madura',
+                    'c1'             => 45000,
+                    'c2'             => 55,
+                    'c3'             => 8.0,
+                    'c4'             => 4,
+                    'c4_label'       => 'Mendesak',
+                    'd_pos'          => 0.2028,
+                    'd_neg'          => 0.1306,
+                    'vi'             => 0.3916,
+                    'priority_badge' => 'Normal',
+                    'badge_class'    => 'bg-[#EAF6F5] text-[#168C83] border border-[#83C5BE]',
+                ],
+                [
+                    'rank'           => 5,
+                    'alt'            => 'A4',
+                    'order_code'     => 'DO-004',
+                    'product_name'   => 'Kerupuk ikan matang/kering',
+                    'destination'    => 'Sumenep, Madura',
+                    'c1'             => 40000,
+                    'c2'             => 55,
+                    'c3'             => 2.0,
+                    'c4'             => 1,
+                    'c4_label'       => 'Tahan lama',
+                    'd_pos'          => 0.2759,
+                    'd_neg'          => 0.0152,
+                    'vi'             => 0.0523,
+                    'priority_badge' => 'Normal',
+                    'badge_class'    => 'bg-[#EAF6F5] text-[#168C83] border border-[#83C5BE]',
+                ],
+            ],
+        ];
     }
 }

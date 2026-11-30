@@ -752,9 +752,10 @@ class OwnerController extends Controller
         }
 
         return view('owner.orders_spk', [
-            'rankedOrders' => $rankedOrders,
-            'counts'       => $counts,
-            'store'        => $store,
+            'rankedOrders'    => $rankedOrders,
+            'counts'          => $counts,
+            'store'           => $store,
+            'indahSimulation' => $topsisService->getIndahSimulationData(),
         ]);
     }
 
