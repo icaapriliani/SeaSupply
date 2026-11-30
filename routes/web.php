@@ -8,8 +8,24 @@ use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ProfileController;
 
-// ── Redirect Root ke Katalog ─────────────────────────────────────────────────
-Route::get('/', fn() => redirect()->route('catalog.index'));
+// ── Redirect Root ke Login (Aman: Wajib Masuk Akun & Sandi) ──────────────────
+Route::get('/', function () {
+    if (\Illuminate\Support\Facades\Auth::check()) {
+        $membership = \App\Models\StoreMembership::where('user_id', \Illuminate\Support\Facades\Auth::id())
+            ->where('status', 'active')
+            ->first();
+
+        if ($membership && $membership->role === 'owner') {
+            return redirect()->route('owner.dashboard');
+        } elseif ($membership && $membership->role === 'employee') {
+            return redirect()->route('employee.orders');
+        }
+
+        return redirect()->route('catalog.index');
+    }
+
+    return redirect()->route('login');
+});
 
 // ── Authentication Routes ─────────────────────────────────────────────────────
 Route::get('/login',             [AuthController::class, 'showLogin'])->name('login');

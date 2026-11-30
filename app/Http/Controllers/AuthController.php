@@ -133,18 +133,21 @@ class AuthController extends Controller
      */
     private function redirectBasedOnRole(User $user)
     {
+        // Bersihkan session intended url agar tidak mengunci redirect ke halaman pembeli/katalog
+        session()->forget('url.intended');
+
         $membership = StoreMembership::where('user_id', $user->id)
             ->where('status', 'active')
             ->first();
 
         if ($membership) {
             if ($membership->role === 'owner') {
-                return redirect()->intended(route('owner.dashboard'));
+                return redirect()->route('owner.dashboard')->with('success', 'Selamat datang kembali, Pemilik Toko (' . $user->name . ')!');
             } elseif ($membership->role === 'employee') {
-                return redirect()->intended(route('employee.orders'));
+                return redirect()->route('employee.orders')->with('success', 'Selamat bekerja, ' . $user->name . '!');
             }
         }
 
-        return redirect()->intended(route('catalog.index'));
+        return redirect()->route('catalog.index');
     }
 }
