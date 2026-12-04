@@ -16,7 +16,7 @@
 
         {{-- Brand Logo --}}
         <div style="text-align: center; margin-bottom: var(--sp-5);">
-            <a href="{{ route('catalog.index') }}" style="display: inline-flex; align-items: center; gap: 8px; font-size: 24px; font-weight: 700; color: var(--color-ocean-navy);">
+            <a href="{{ url('/') }}" style="display: inline-flex; align-items: center; gap: 8px; font-size: 24px; font-weight: 700; color: var(--color-ocean-navy);">
                 <div style="width: 40px; height: 40px; border-radius: var(--radius-sm); background: linear-gradient(135deg, var(--color-sea-teal), var(--color-seafoam)); display: flex; align-items: center; justify-content: center; font-size: 20px;">
                     🌊
                 </div>
@@ -28,7 +28,7 @@
         {{-- Login Card --}}
         <div class="ss-surface-card" style="padding: var(--sp-6); box-shadow: var(--shadow-medium);">
             <h1 class="ss-h2" style="font-size: 20px; margin-bottom: 4px;">Selamat Datang</h1>
-            <p class="ss-caption" style="margin-bottom: var(--sp-5);">Silakan masuk untuk mengelola toko atau berbelanja olahan laut.</p>
+            <p class="ss-caption" style="margin-bottom: var(--sp-5);">Masuk menggunakan email dan kata sandi akun Anda (Pembeli, Pegawai, atau Pemilik Usaha).</p>
 
             {{-- Alert Error --}}
             @if($errors->any())
@@ -46,59 +46,7 @@
             </div>
             @endif
 
-            {{-- 1-Click Demo Login Box (Mempermudah Pengujian Anda) --}}
-            <div style="background: var(--color-seafoam-bg); border: 1.5px dashed var(--color-sea-teal); border-radius: var(--radius-sm); padding: var(--sp-4); margin-bottom: var(--sp-5);">
-                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
-                    <span style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--color-sea-teal);">
-                        ⚡ 1-Click Demo Login
-                    </span>
-                    <span style="font-size: 10px; color: var(--color-muted);">Pilih Peran:</span>
-                </div>
-
-                <div style="display: flex; flex-direction: column; gap: 6px;">
-                    {{-- Demo Buyer --}}
-                    <a href="{{ route('login.demo', 'buyer') }}" 
-                       class="ss-btn ss-btn--outline ss-btn--sm" 
-                       style="justify-content: flex-start; background: white; font-size: 12px; padding: 7px 10px;">
-                        <span style="font-size: 14px;">🛒</span>
-                        <div style="text-align: left; line-height: 1.2;">
-                            <strong style="color: var(--color-ink);">Pembeli</strong>
-                            <span class="ss-caption" style="display: block; font-size: 10px;">Budi Santoso &bull; Akses Katalog & Pesanan</span>
-                        </div>
-                    </a>
-
-                    {{-- Demo Owner --}}
-                    <a href="{{ route('login.demo', 'owner') }}" 
-                       class="ss-btn ss-btn--outline ss-btn--sm" 
-                       style="justify-content: flex-start; background: white; font-size: 12px; padding: 7px 10px;">
-                        <span style="font-size: 14px;">👑</span>
-                        <div style="text-align: left; line-height: 1.2;">
-                            <strong style="color: var(--color-ink);">Pemilik Usaha (Owner)</strong>
-                            <span class="ss-caption" style="display: block; font-size: 10px;">Pak Hasan &bull; Usaha Pak Hasan (Dashboard & Penjualan)</span>
-                        </div>
-                    </a>
-
-                    {{-- Demo Employee --}}
-                    <a href="{{ route('login.demo', 'employee') }}" 
-                       class="ss-btn ss-btn--outline ss-btn--sm" 
-                       style="justify-content: flex-start; background: white; font-size: 12px; padding: 7px 10px;">
-                        <span style="font-size: 14px;">💼</span>
-                        <div style="text-align: left; line-height: 1.2;">
-                            <strong style="color: var(--color-ink);">Pegawai (Employee)</strong>
-                            <span class="ss-caption" style="display: block; font-size: 10px;">Rian Hidayat &bull; Akses Terbatas Operasional</span>
-                        </div>
-                    </a>
-                </div>
-            </div>
-
-            {{-- Divider --}}
-            <div style="display: flex; align-items: center; gap: 12px; margin-bottom: var(--sp-4);">
-                <div style="flex: 1; height: 1px; background: var(--color-border);"></div>
-                <span class="ss-caption" style="font-size: 11px;">atau masuk dengan email</span>
-                <div style="flex: 1; height: 1px; background: var(--color-border);"></div>
-            </div>
-
-            {{-- Form Login Manual --}}
+            {{-- Form Login Manual (Wajib Email & Kata Sandi) --}}
             <form action="{{ route('login.post') }}" method="POST" style="display: flex; flex-direction: column; gap: var(--sp-3);">
                 @csrf
 
@@ -149,13 +97,6 @@
                 </p>
             </div>
 
-        </div>
-
-        {{-- Back to Catalog Link --}}
-        <div style="text-align: center; margin-top: var(--sp-4);">
-            <a href="{{ route('catalog.index') }}" style="font-size: var(--fs-caption); color: var(--color-muted); text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">
-                &larr; Kembali ke Katalog Publik
-            </a>
         </div>
 
     </div>

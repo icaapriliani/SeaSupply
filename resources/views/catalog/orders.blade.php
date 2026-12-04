@@ -50,6 +50,15 @@
         </div>
     </div>
 
+    @php
+        $hasUnpaidPending = collect($allOrders)->contains(fn($o) => ($o['status'] ?? '') === 'pending' && empty($o['payment_proof']));
+    @endphp
+    @if($hasUnpaidPending)
+    <div style="background:#FFFBEB;border:1px solid #F59E0B;color:#92400E;border-radius:var(--radius-sm);padding:12px 16px;margin-bottom:var(--sp-4);font-size:13px;">
+        <strong>⚠️ Pembayaran Diperlukan:</strong> Anda memiliki pesanan berstatus <em>Menunggu Pembayaran</em>. Silakan klik tombol <strong>📤 Upload Bukti Transfer</strong> pada kartu pesanan di bawah agar toko dapat memproses dan mengirim pesanan Anda.
+    </div>
+    @endif
+
     @if(count($orders) === 0)
     {{-- ── EMPTY STATE ──────────────────────────────────── --}}
     <div class="ss-surface-card" style="text-align:center;padding:var(--sp-8) var(--sp-4);">
@@ -106,6 +115,9 @@
                     @elseif($order['status'] === 'cancelled')
                         <span class="ss-badge ss-badge--cancelled">Dibatalkan</span>
                     @endif
+                    @if(!empty($order['payment_proof']))
+                        <span class="ss-badge ss-badge--processing ss-proof-sent-badge">Bukti Terkirim</span>
+                    @endif
                 </div>
             </div>
 
@@ -148,10 +160,27 @@
                 </span>
 
                 <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                    @if(!empty($order['payment_proof']))
+                    <button type="button"
+                            class="ss-btn ss-btn--outline ss-btn--sm btn-upload-proof"
+                            id="btnProof-{{ $order['order_code'] }}"
+                            data-proof-mode="view"
+                            data-order="{{ json_encode($order) }}">
+                        🖼️ Lihat Bukti
+                    </button>
                     @if($order['status'] === 'pending')
                     <button type="button"
                             class="ss-btn ss-btn--primary ss-btn--sm btn-upload-proof"
+                            data-proof-mode="upload"
+                            data-order="{{ json_encode($order) }}">
+                        🔄 Ganti Bukti
+                    </button>
+                    @endif
+                    @elseif($order['status'] === 'pending')
+                    <button type="button"
+                            class="ss-btn ss-btn--primary ss-btn--sm btn-upload-proof"
                             id="btnProof-{{ $order['order_code'] }}"
+                            data-proof-mode="upload"
                             data-order="{{ json_encode($order) }}">
                         📤 Upload Bukti Transfer
                     </button>
@@ -202,12 +231,13 @@
                 <strong id="proofTotalAmount" style="font-size:16px;color:var(--color-ocean-navy);">Rp 0</strong>
             </div>
             <div style="padding-top:6px;border-top:1px dashed rgba(18,59,74,0.2);color:var(--color-ocean-navy);line-height:1.5;">
-                <div><strong>BCA:</strong> 139-489-2011 (a.n Usaha Pak Hasan)</div>
-                <div><strong>BRI:</strong> 0021-01-045892-50-3 (a.n Usaha Pak Hasan)</div>
+                <div><strong>BCA:</strong> 139-489-2011 (a.n SeaSupply Sentra UMKM Pademawu)</div>
+                <div><strong>BRI:</strong> 0021-01-045892-50-3 (a.n SeaSupply Sentra UMKM Pademawu)</div>
             </div>
         </div>
 
         <form id="formUploadProof" style="display:flex;flex-direction:column;gap:var(--sp-3);">
+            <input type="hidden" id="proofOrderIdInput">
             <input type="hidden" id="proofOrderCodeInput">
 
             <div class="ss-two-col-grid">
@@ -388,19 +418,17 @@ document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('.btn-upload-proof').forEach(btn => {
         btn.addEventListener('click', function () {
             const order = JSON.parse(this.dataset.order);
-            const proofs = readProofs();
 
-            if (this.dataset.proofMode === 'view' && proofs[order.order_code]) {
-                const p = proofs[order.order_code];
+            if (this.dataset.proofMode === 'view' && order.payment_proof) {
                 document.getElementById('viewProofTitle').textContent = 'Bukti Transfer #' + order.order_code;
                 document.getElementById('viewProofMeta').innerHTML =
-                    `<strong>Pengirim:</strong> ${p.senderName} (${p.bank})<br><strong>Waktu Unggah:</strong> ${p.uploadedAt}` +
-                    (p.note ? `<br><strong>Catatan:</strong> ${p.note}` : '');
-                document.getElementById('viewProofImg').src = p.imageDataUrl;
+                    `<strong>Toko:</strong> ${order.store_name}<br><strong>Status:</strong> Menunggu Verifikasi Toko`;
+                document.getElementById('viewProofImg').src = order.payment_proof;
                 modalViewProof.classList.add('open');
                 return;
             }
 
+            document.getElementById('proofOrderIdInput').value = order.id;
             document.getElementById('proofOrderCodeInput').value = order.order_code;
             document.getElementById('proofOrderCodeLabel').textContent = '#' + order.order_code;
             document.getElementById('proofTotalAmount').textContent = 'Rp ' + parseInt(order.subtotal, 10).toLocaleString('id-ID');
@@ -441,39 +469,55 @@ document.addEventListener('DOMContentLoaded', function () {
     btnCloseViewProof.addEventListener('click', () => modalViewProof.classList.remove('open'));
     modalViewProof.addEventListener('click', (e) => { if (e.target === modalViewProof) modalViewProof.classList.remove('open'); });
 
-    formProof.addEventListener('submit', function (e) {
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+
+    formProof.addEventListener('submit', async function (e) {
         e.preventDefault();
-        if (!selectedProofDataUrl) {
+        const file = inputProofImg.files[0];
+        if (!file) {
             alert('Silakan pilih foto bukti transfer terlebih dahulu.');
             return;
         }
 
+        const orderId = document.getElementById('proofOrderIdInput').value;
         const code = document.getElementById('proofOrderCodeInput').value;
-        const bank = document.getElementById('proofBankOrigin').value;
-        const senderName = document.getElementById('proofSenderName').value.trim();
-        const note = document.getElementById('proofNote').value.trim();
+        const submitBtn = document.getElementById('btnSubmitUploadProof');
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Mengunggah...';
 
-        saveProof(code, {
-            bank: bank,
-            senderName: senderName,
-            note: note,
-            imageDataUrl: selectedProofDataUrl,
-            uploadedAt: new Date().toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
-        });
+        const fd = new FormData();
+        fd.append('proof_image', file);
 
-        modalProof.classList.remove('open');
-        formProof.reset();
-        resetProofPreview();
-        applyProofStates();
+        try {
+            const res = await fetch(`/catalog/orders/${orderId}/upload-payment`, {
+                method: 'POST',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken || ''
+                },
+                body: fd
+            });
+            const body = await res.json();
+            if (!res.ok) {
+                throw new Error(body.error?.message || body.message || 'Gagal mengunggah bukti transfer.');
+            }
 
-        const toast = document.createElement('div');
-        toast.className = 'ss-toast ss-toast--success';
-        toast.textContent = `✓ Bukti transfer untuk #${code} berhasil dikirim!`;
-        document.getElementById('toastContainer').appendChild(toast);
-        setTimeout(() => toast.remove(), 3500);
+            modalProof.classList.remove('open');
+            formProof.reset();
+            resetProofPreview();
+
+            const toast = document.createElement('div');
+            toast.className = 'ss-toast ss-toast--success';
+            toast.textContent = `✓ ${body.message || ('Bukti transfer #' + code + ' tersimpan!')}`;
+            document.getElementById('toastContainer').appendChild(toast);
+            setTimeout(() => window.location.reload(), 1000);
+        } catch (err) {
+            alert(err.message || 'Terjadi kesalahan saat mengunggah bukti pembayaran.');
+        } finally {
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Kirim Bukti Transfer';
+        }
     });
-
-    applyProofStates();
 });
 </script>
 @endpush

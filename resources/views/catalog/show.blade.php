@@ -349,6 +349,17 @@
                         placeholder='misal: "minta es batu / packing kardus"'
                     >
                 </div>
+
+                {{-- Rekening & Upload Bukti Pembayaran --}}
+                <div style="background:var(--color-seafoam-bg);border:1px solid var(--color-seafoam);border-radius:var(--radius-sm);padding:var(--sp-3);font-size:12px;">
+                    <div style="font-weight:700;color:var(--color-ocean-navy);margin-bottom:4px;">💳 Pembayaran Transfer Bank</div>
+                    <div style="color:var(--color-ocean-navy);line-height:1.5;margin-bottom:8px;">
+                        <div><strong>BCA:</strong> 139-489-2011 (a.n SeaSupply Sentra UMKM Pademawu)</div>
+                        <div><strong>BRI:</strong> 0021-01-045892-50-3 (a.n SeaSupply Sentra UMKM Pademawu)</div>
+                    </div>
+                    <label for="directProofFile" class="ss-label" style="font-size:12px;">Upload Bukti Transfer (Opsional, bisa menyusul di menu Pesanan)</label>
+                    <input type="file" id="directProofFile" accept="image/png,image/jpeg,image/jpg,image/webp" class="ss-input" style="padding:6px;font-size:12px;background:#fff;">
+                </div>
             </div>
 
         </div>
@@ -502,11 +513,24 @@
                 })
             })
             .then(res => res.json().then(data => ({ status: res.status, body: data })))
-            .then(({ status, body }) => {
-                btnLanjut.disabled = false;
-                btnLanjut.textContent = 'Ya, lanjutkan';
-
+            .then(async ({ status, body }) => {
                 if (status === 201) {
+                    const proofFile = document.getElementById('directProofFile')?.files?.[0] || null;
+                    if (proofFile && body.data?.order_id) {
+                        const fd = new FormData();
+                        fd.append('proof_image', proofFile);
+                        await fetch(`/catalog/orders/${body.data.order_id}/upload-payment`, {
+                            method: 'POST',
+                            headers: {
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': csrfToken || ''
+                            },
+                            body: fd
+                        }).catch(() => null);
+                    }
+
+                    btnLanjut.disabled = false;
+                    btnLanjut.textContent = 'Ya, lanjutkan';
                     closeModal();
 
                     const toast = document.createElement('div');
@@ -521,6 +545,8 @@
                         window.location.href = '{{ route('catalog.orders') }}';
                     }, 1500);
                 } else {
+                    btnLanjut.disabled = false;
+                    btnLanjut.textContent = 'Ya, lanjutkan';
                     const errMsg = body.error?.message || (body.message ?? 'Gagal memproses pesanan.');
                     showError(errMsg);
 

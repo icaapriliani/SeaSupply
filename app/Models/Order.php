@@ -18,7 +18,33 @@ class Order extends Model
         'recipient_phone',
         'delivery_address',
         'buyer_note',
+        'payment_proof',
+        'transaction_type',
     ];
+
+    /**
+     * Apakah pesanan sudah memenuhi syarat pembayaran (tunai luring atau bukti transfer terunggah).
+     */
+    public function hasCompletedPayment(): bool
+    {
+        return ($this->transaction_type === 'offline_cash') || !empty($this->payment_proof);
+    }
+
+    /**
+     * Validasi transisi status agar pesanan belum dibayar tidak bisa diproses atau dikirim.
+     */
+    public function validateStatusTransition(string $newStatus): ?string
+    {
+        if (in_array($newStatus, ['processing', 'shipped', 'completed'], true) && !$this->hasCompletedPayment()) {
+            return "Pesanan #{$this->order_code} belum dapat diproses atau dikirim karena pembayaran belum selesai (bukti pembayaran belum diunggah).";
+        }
+
+        if ($this->transaction_type !== 'offline_cash' && $this->status === 'pending' && in_array($newStatus, ['shipped', 'completed'], true)) {
+            return "Pesanan #{$this->order_code} harus diverifikasi ke status Diproses terlebih dahulu sebelum dikirim atau diselesaikan.";
+        }
+
+        return null;
+    }
 
     protected function casts(): array
     {

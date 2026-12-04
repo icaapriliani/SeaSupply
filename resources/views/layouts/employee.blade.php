@@ -44,11 +44,11 @@
         {{-- Store & Role Info --}}
         <div style="padding:0 var(--sp-4) var(--sp-3);">
             <div style="background:rgba(255,255,255,.06);border-radius:var(--radius-sm);padding:8px 12px;border:1px solid rgba(255,255,255,.08);">
-                <div style="font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--color-seafoam);font-weight:600;">Toko</div>
-                <div style="font-size:13px;font-weight:600;color:white;">Usaha Pak Hasan</div>
+                <div style="font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--color-seafoam);font-weight:600;">Sentra UMKM</div>
+                <div style="font-size:13px;font-weight:600;color:white;">SeaSupply Pademawu</div>
                 <div style="display:flex;align-items:center;gap:4px;margin-top:4px;">
                     <span class="ss-badge" style="background:rgba(131,197,190,.15);color:var(--color-seafoam);font-size:10px;padding:1px 6px;">
-                        Akses Terbatas
+                        {{ Auth::user()?->name ?? 'Pegawai' }} &bull; Akses Terbatas
                     </span>
                 </div>
             </div>
@@ -90,15 +90,8 @@
             </a>
         </nav>
 
-        {{-- Switch View / Logout --}}
+        {{-- Logout --}}
         <div style="padding:var(--sp-4);border-top:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;gap:8px;">
-            <a href="{{ route('owner.dashboard') }}" 
-               style="font-size:var(--fs-caption);color:rgba(255,255,255,.6);display:flex;align-items:center;gap:6px;">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/>
-                </svg>
-                Beralih ke Panel Owner
-            </a>
             <a href="{{ route('catalog.index') }}" 
                style="font-size:var(--fs-caption);color:var(--color-seafoam);display:flex;align-items:center;gap:6px;">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">

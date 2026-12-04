@@ -44,9 +44,9 @@
         {{-- Store Info Chip --}}
         <div style="padding:0 var(--sp-4) var(--sp-4);margin-bottom:var(--sp-2);">
             <div style="background:rgba(255,255,255,.08);border-radius:var(--radius-sm);padding:8px 12px;border:1px solid rgba(255,255,255,.12);">
-                <div style="font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--color-seafoam);font-weight:600;">Toko Anda</div>
-                <div style="font-size:13px;font-weight:600;color:white;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Usaha Pak Hasan</div>
-                <div style="font-size:11px;color:rgba(255,255,255,.6);">Cirebon, Jawa Barat</div>
+                <div style="font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--color-seafoam);font-weight:600;">Sentra UMKM Mitra</div>
+                <div style="font-size:13px;font-weight:600;color:white;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">SeaSupply Madura</div>
+                <div style="font-size:11px;color:rgba(255,255,255,.6);">Pademawu, Pamekasan</div>
             </div>
         </div>
 
@@ -140,12 +140,17 @@
             </div>
             
             <div style="display:flex;align-items:center;gap:var(--sp-3);">
+                @php
+                    $ownerUser = Auth::user();
+                    $ownerName = $ownerUser?->name ?? 'Pemilik Usaha';
+                    $initials  = collect(explode(' ', $ownerName))->filter()->map(fn($w) => strtoupper(substr($w, 0, 1)))->take(2)->implode('') ?: 'OW';
+                @endphp
                 <div style="text-align:right;">
-                    <div style="font-size:var(--fs-label);font-weight:600;color:var(--color-ink);">Pak Hasan</div>
+                    <div style="font-size:var(--fs-label);font-weight:600;color:var(--color-ink);">{{ $ownerName }}</div>
                     <div style="font-size:var(--fs-caption);color:var(--color-sea-teal);font-weight:500;">Pemilik Usaha (Owner)</div>
                 </div>
                 <div style="width:38px;height:38px;border-radius:var(--radius-full);background:var(--color-ocean-navy);color:white;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;">
-                    PH
+                    {{ $initials }}
                 </div>
             </div>
         </header>
