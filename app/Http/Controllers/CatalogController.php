@@ -125,8 +125,8 @@ class CatalogController extends Controller
                     'id'             => $p->id,
                     'name'           => $p->name,
                     'category'       => $p->category?->name ?? 'Olahan Laut',
-                    'store_name'     => $p->store?->name ?? 'Usaha Pak Hasan',
-                    'store_location' => $p->store?->location_label ?? 'Cirebon, Jawa Barat',
+                    'store_name'     => $p->store?->name ?? 'UMKM Olahan Laut',
+                    'store_location' => $p->store?->location_label ?? 'Pademawu, Pamekasan, Madura',
                     'price'          => $p->price,
                     'unit'           => $p->unit,
                     'stock'          => $p->stock_quantity,
@@ -193,20 +193,26 @@ class CatalogController extends Controller
             // Generate kode pesanan unik
             $orderCode = 'SS-' . str_pad((string) (Order::max('id') + 1), 3, '0', STR_PAD_LEFT);
 
-            // Cari atau buat default buyer (utamakan yang sedang login)
-            $buyer = Auth::user() ?? User::first();
+            // Pembeli yang sedang login (wajib terautentikasi)
+            $buyer = Auth::user();
+            if (!$buyer) {
+                return response()->json([
+                    'error' => ['code' => 'UNAUTHENTICATED', 'message' => 'Silakan masuk terlebih dahulu sebelum memesan.'],
+                ], 401);
+            }
 
             // Simpan pesanan
             $order = Order::create([
-                'order_code'      => $orderCode,
-                'store_id'        => $product->store_id,
-                'buyer_user_id'   => Auth::id() ?? $buyer?->id,
-                'status'          => 'pending',
-                'subtotal'        => $subtotal,
-                'recipient_name'  => $validated['recipient_name'],
-                'recipient_phone' => $validated['recipient_phone'],
-                'delivery_address'=> $validated['delivery_address'],
-                'buyer_note'      => $validated['buyer_note'] ?? 'Pesanan via katalog online SeaSupply',
+                'order_code'       => $orderCode,
+                'store_id'         => $product->store_id,
+                'buyer_user_id'    => $buyer->id,
+                'status'           => 'pending',
+                'subtotal'         => $subtotal,
+                'recipient_name'   => $validated['recipient_name'],
+                'recipient_phone'  => $validated['recipient_phone'],
+                'delivery_address' => $validated['delivery_address'],
+                'buyer_note'       => $validated['buyer_note'] ?? 'Pesanan via katalog online SeaSupply',
+                'transaction_type' => 'online',
             ]);
 
             // Simpan snapshot item pesanan
@@ -263,7 +269,8 @@ class CatalogController extends Controller
                 'recipient_phone'=> $o->recipient_phone,
                 'delivery_address' => $o->delivery_address,
                 'buyer_note'       => $o->buyer_note,
-                'date'           => $o->created_at->format('d M Y, H:i'),
+                'payment_proof'    => $o->payment_proof ? Storage::url($o->payment_proof) : null,
+                'date'             => $o->created_at->format('d M Y, H:i'),
             ];
         });
 

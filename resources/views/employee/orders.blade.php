@@ -87,7 +87,9 @@
                         <div style="font-weight:600;color:var(--color-ink);">
                             {{ $order['item_name'] }}
                         </div>
-                        <div class="ss-caption" style="display:flex;gap:8px;align-items:center;margin-top:2px;">
+                        <div class="ss-caption" style="display:flex;gap:8px;align-items:center;margin-top:2px;flex-wrap:wrap;">
+                            <span>Toko: <strong>{{ $order['store_name'] ?? 'UMKM SeaSupply' }}</strong></span>
+                            <span>&bull;</span>
                             <span>Kuantitas: <strong>{{ $order['quantity'] }} {{ $order['unit'] }}</strong></span>
                             <span>&bull;</span>
                             <span>Pembeli: <strong>{{ $order['buyer_name'] }}</strong></span>
@@ -109,18 +111,40 @@
                         @elseif($order['status'] === 'cancelled')
                             <span class="ss-badge ss-badge--cancelled">Dibatalkan</span>
                         @endif
+                        <div style="margin-top:4px;">
+                            @if(($order['transaction_type'] ?? 'online') === 'offline_cash')
+                                <span class="ss-caption" style="color:var(--color-success);font-weight:600;">✓ Tunai Lunas</span>
+                            @elseif(!empty($order['payment_proof']))
+                                <span class="ss-caption" style="color:var(--color-sea-teal);font-weight:600;">✓ Bukti Ada</span>
+                            @else
+                                <span class="ss-caption" style="color:var(--color-danger);font-weight:600;">⏳ Belum Bayar</span>
+                            @endif
+                        </div>
                     </td>
 
                     {{-- Tindakan Operasional --}}
+                    @php
+                        $isPaid = (($order['transaction_type'] ?? 'online') === 'offline_cash') || !empty($order['payment_proof']);
+                    @endphp
                     <td style="text-align:right;">
                         <div style="display:inline-flex;gap:6px;justify-content:flex-end;" id="actionsContainer-{{ $order['order_code'] }}">
                             @if($order['status'] === 'pending')
+                                @if($isPaid)
                                 <button class="ss-btn ss-btn--primary ss-btn--sm btn-action-step" 
                                         data-code="{{ $order['order_code'] }}"
                                         data-next-status="processing"
                                         data-next-label="Diproses">
                                     Proses
                                 </button>
+                                @else
+                                <button type="button"
+                                        class="ss-btn ss-btn--outline ss-btn--sm"
+                                        style="opacity:0.6;cursor:not-allowed;"
+                                        disabled
+                                        title="Pembeli belum mengunggah bukti pembayaran">
+                                    🔒 Belum Bayar
+                                </button>
+                                @endif
                             @elseif($order['status'] === 'processing')
                                 <button class="ss-btn ss-btn--primary ss-btn--sm btn-action-step" 
                                         style="background:var(--color-sea-teal);"
@@ -172,14 +196,23 @@
             </div>
             <div style="font-weight:600;font-size:13px;">{{ $order['item_name'] }} ({{ $order['quantity'] }} {{ $order['unit'] }})</div>
             <div class="ss-caption">{{ $order['buyer_name'] }} &bull; Rp {{ number_format($order['total_amount'], 0, ',', '.') }}</div>
+            @php
+                $isPaidMobile = (($order['transaction_type'] ?? 'online') === 'offline_cash') || !empty($order['payment_proof']);
+            @endphp
             <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
                 @if($order['status'] === 'pending')
+                    @if($isPaidMobile)
                     <button class="ss-btn ss-btn--primary ss-btn--sm btn-action-step" style="flex:1;"
                             data-code="{{ $order['order_code'] }}"
                             data-next-status="processing"
                             data-next-label="Diproses">
                         Proses
                     </button>
+                    @else
+                    <button type="button" class="ss-btn ss-btn--outline ss-btn--sm" style="flex:1;opacity:0.6;cursor:not-allowed;" disabled>
+                        🔒 Belum Bayar
+                    </button>
+                    @endif
                 @elseif($order['status'] === 'processing')
                     <button class="ss-btn ss-btn--primary ss-btn--sm btn-action-step" style="flex:1;background:var(--color-sea-teal);"
                             data-code="{{ $order['order_code'] }}"

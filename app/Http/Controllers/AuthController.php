@@ -46,42 +46,6 @@ class AuthController extends Controller
     }
 
     /**
-     * 1-Click Demo Login untuk kemudahan pengujian
-     */
-    public function demoLogin(string $role)
-    {
-        $emailMap = [
-            'owner'    => 'hasan@seasupply.local',
-            'employee' => 'rian@seasupply.local',
-            'buyer'    => 'budi@seasupply.local',
-        ];
-
-        $targetEmail = $emailMap[$role] ?? 'budi@seasupply.local';
-
-        $user = User::where('email', $targetEmail)->first();
-
-        if (!$user) {
-            // Jika user belum ada, buat otomatis
-            $nameMap = [
-                'owner'    => 'Pak Hasan',
-                'employee' => 'Rian Hidayat',
-                'buyer'    => 'Budi Santoso',
-            ];
-
-            $user = User::create([
-                'name'     => $nameMap[$role] ?? 'Pengguna',
-                'email'    => $targetEmail,
-                'password' => Hash::make('password123'),
-            ]);
-        }
-
-        Auth::login($user, true);
-        request()->session()->regenerate();
-
-        return $this->redirectBasedOnRole($user);
-    }
-
-    /**
      * Tampilkan halaman register pembeli
      */
     public function showRegister()
@@ -133,18 +97,21 @@ class AuthController extends Controller
      */
     private function redirectBasedOnRole(User $user)
     {
+        // Bersihkan session intended url agar tidak mengunci redirect ke halaman pembeli/katalog
+        session()->forget('url.intended');
+
         $membership = StoreMembership::where('user_id', $user->id)
             ->where('status', 'active')
             ->first();
 
         if ($membership) {
             if ($membership->role === 'owner') {
-                return redirect()->intended(route('owner.dashboard'));
+                return redirect()->route('owner.dashboard')->with('success', 'Selamat datang kembali, Pemilik Toko (' . $user->name . ')!');
             } elseif ($membership->role === 'employee') {
-                return redirect()->intended(route('employee.orders'));
+                return redirect()->route('employee.orders')->with('success', 'Selamat bekerja, ' . $user->name . '!');
             }
         }
 
-        return redirect()->intended(route('catalog.index'));
+        return redirect()->route('catalog.index');
     }
 }

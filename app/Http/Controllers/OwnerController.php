@@ -20,10 +20,25 @@ class OwnerController extends Controller
 {
     private function getOwnerStore(): Store
     {
+        $userId = Auth::id();
+        if ($userId) {
+            $memberStoreId = StoreMembership::where('user_id', $userId)
+                ->where('role', 'owner')
+                ->where('status', 'active')
+                ->value('store_id');
+
+            if ($memberStoreId) {
+                $ownedStore = Store::find($memberStoreId);
+                if ($ownedStore) {
+                    return $ownedStore;
+                }
+            }
+        }
+
         return Store::firstOrCreate(
             ['name' => 'Usaha Pak Hasan'],
             [
-                'location_label' => 'Cirebon, Jawa Barat',
+                'location_label' => 'Pademawu, Pamekasan, Madura',
                 'is_active'      => true,
             ]
         );
@@ -35,16 +50,17 @@ class OwnerController extends Controller
     public function dashboard()
     {
         $store = $this->getOwnerStore();
+        $storeIds = $this->getOwnedStoreIds($store);
 
-        $activeProductsCount = Product::where('store_id', $store->id)
+        $activeProductsCount = Product::whereIn('store_id', $storeIds)
             ->where('is_active', true)
             ->count();
 
-        $incomingOrdersCount = Order::where('store_id', $store->id)
+        $incomingOrdersCount = Order::whereIn('store_id', $storeIds)
             ->whereIn('status', ['pending', 'processing'])
             ->count();
 
-        $totalSales = Order::where('store_id', $store->id)
+        $totalSales = Order::whereIn('store_id', $storeIds)
             ->where('status', '!=', 'cancelled')
             ->sum('subtotal');
 
@@ -54,8 +70,8 @@ class OwnerController extends Controller
             'total_sales'           => (int) $totalSales,
         ];
 
-        $orders = Order::with(['items', 'buyer'])
-            ->where('store_id', $store->id)
+        $orders = Order::with(['items', 'buyer', 'store'])
+            ->whereIn('store_id', $storeIds)
             ->latest()
             ->take(8)
             ->get();
@@ -65,6 +81,7 @@ class OwnerController extends Controller
             return [
                 'id'           => $o->id,
                 'order_code'   => $o->order_code,
+                'store_name'   => $o->store?->name ?? 'UMKM SeaSupply',
                 'buyer_name'   => $o->recipient_name ?? ($o->buyer?->name ?? 'Pembeli'),
                 'buyer_phone'  => $o->recipient_phone ?? '0812-3456-7890',
                 'item_name'    => $firstItem?->product_name_snapshot ?? 'Produk Olahan Laut',
@@ -87,15 +104,17 @@ class OwnerController extends Controller
     public function products()
     {
         $store = $this->getOwnerStore();
+        $storeIds = $this->getOwnedStoreIds($store);
 
-        $products = Product::with('category')
-            ->where('store_id', $store->id)
+        $products = Product::with(['category', 'store'])
+            ->whereIn('store_id', $storeIds)
             ->orderBy('id', 'asc')
             ->get()
             ->map(function ($p) {
                 return [
                     'id'          => $p->id,
                     'name'        => $p->name,
+                    'store_name'  => $p->store?->name ?? 'UMKM SeaSupply',
                     'category'    => $p->category?->name ?? 'Olahan Laut',
                     'price'       => $p->price,
                     'unit'        => $p->unit,
@@ -177,7 +196,7 @@ class OwnerController extends Controller
     public function updateProduct(Request $request, $id)
     {
         $store = $this->getOwnerStore();
-        $product = Product::where('store_id', $store->id)->findOrFail($id);
+        $product = Product::whereIn('store_id', $this->getOwnedStoreIds($store))->findOrFail($id);
 
         $validated = $request->validate([
             'name'        => 'required|string|max:255',
@@ -223,7 +242,7 @@ class OwnerController extends Controller
     public function destroyProduct($id)
     {
         $store = $this->getOwnerStore();
-        $product = Product::where('store_id', $store->id)->findOrFail($id);
+        $product = Product::whereIn('store_id', $this->getOwnedStoreIds($store))->findOrFail($id);
 
         $name = $product->name;
         $product->delete(); // Soft delete
@@ -238,26 +257,30 @@ class OwnerController extends Controller
      */
     public function orders(Request $request)
     {
-        $store  = $this->getOwnerStore();
-        $status = $request->input('status', 'all');
+        $store    = $this->getOwnerStore();
+        $storeIds = $this->getOwnedStoreIds($store);
+        $status   = $request->input('status', 'all');
 
-        $allOrders = Order::with(['items', 'buyer'])
-            ->where('store_id', $store->id)
+        $allOrders = Order::with(['items', 'buyer', 'store'])
+            ->whereIn('store_id', $storeIds)
             ->latest()
             ->get()
             ->map(function ($o) {
                 $firstItem = $o->items->first();
                 return [
-                    'id'           => $o->id,
-                    'order_code'   => $o->order_code,
-                    'buyer_name'   => $o->recipient_name ?? ($o->buyer?->name ?? 'Pembeli'),
-                    'buyer_phone'  => $o->recipient_phone ?? '0812-3456-7890',
-                    'item_name'    => $firstItem?->product_name_snapshot ?? 'Produk Olahan Laut',
-                    'quantity'     => $firstItem?->quantity ?? 1,
-                    'unit'         => $firstItem?->unit_snapshot ?? 'kg',
-                    'total_amount' => $o->subtotal,
-                    'status'       => $o->status,
-                    'date'         => $o->created_at->format('d M Y, H:i'),
+                    'id'               => $o->id,
+                    'order_code'       => $o->order_code,
+                    'store_name'       => $o->store?->name ?? 'UMKM SeaSupply',
+                    'buyer_name'       => $o->recipient_name ?? ($o->buyer?->name ?? 'Pembeli'),
+                    'buyer_phone'      => $o->recipient_phone ?? '0812-3456-7890',
+                    'item_name'        => $firstItem?->product_name_snapshot ?? 'Produk Olahan Laut',
+                    'quantity'         => $firstItem?->quantity ?? 1,
+                    'unit'             => $firstItem?->unit_snapshot ?? 'kg',
+                    'total_amount'     => $o->subtotal,
+                    'status'           => $o->status,
+                    'payment_proof'    => $o->payment_proof ? Storage::url($o->payment_proof) : null,
+                    'transaction_type' => $o->transaction_type ?? 'online',
+                    'date'             => $o->created_at->format('d M Y, H:i'),
                 ];
             });
 
@@ -299,6 +322,16 @@ class OwnerController extends Controller
         return DB::transaction(function () use ($order, $validated) {
             $oldStatus = $order->status;
             $newStatus = $validated['status'];
+
+            if ($errMsg = $order->validateStatusTransition($newStatus)) {
+                return response()->json([
+                    'error' => [
+                        'code'    => 'PAYMENT_REQUIRED',
+                        'message' => $errMsg,
+                    ],
+                    'message' => $errMsg,
+                ], 422);
+            }
 
             // Logika Pengembalian Stok pada Pembatalan:
             // Jika status pesanan diubah menjadi cancelled (Dibatalkan), kembalikan kuantitas stok ke tabel products.
@@ -359,10 +392,11 @@ class OwnerController extends Controller
 
     public function finance(Request $request)
     {
-        $store = $this->getOwnerStore();
-        $period = $request->input('period', 'all');
+        $store    = $this->getOwnerStore();
+        $storeIds = $this->getOwnedStoreIds($store);
+        $period   = $request->input('period', 'all');
 
-        $query = Order::with('items')->where('store_id', $store->id);
+        $query = Order::with('items')->whereIn('store_id', $storeIds);
 
         $now = now();
         $periodLabel = 'Sepanjang Waktu';
@@ -434,13 +468,16 @@ class OwnerController extends Controller
 
     public function employees()
     {
-        $store = $this->getOwnerStore();
+        $store    = $this->getOwnerStore();
+        $storeIds = $this->getOwnedStoreIds($store);
 
         $memberships = StoreMembership::with('user')
-            ->where('store_id', $store->id)
+            ->whereIn('store_id', $storeIds)
             ->where('role', 'employee')
             ->latest()
-            ->get();
+            ->get()
+            ->unique('user_id')
+            ->values();
 
         $employees = $memberships->map(function ($m) {
             return [
@@ -463,7 +500,8 @@ class OwnerController extends Controller
      */
     public function storeEmployee(Request $request)
     {
-        $store = $this->getOwnerStore();
+        $store    = $this->getOwnerStore();
+        $storeIds = $this->getOwnedStoreIds($store);
 
         $validated = $request->validate([
             'name'          => 'required|string|max:255',
@@ -487,22 +525,28 @@ class OwnerController extends Controller
             $permissions = ['orders.read'];
         }
 
-        $membership = StoreMembership::create([
-            'store_id'    => $store->id,
-            'user_id'     => $user->id,
-            'role'        => 'employee',
-            'status'      => 'active',
-            'permissions' => array_values($permissions),
-        ]);
+        $primaryMembership = null;
+        foreach ($storeIds as $sid) {
+            $m = StoreMembership::create([
+                'store_id'    => $sid,
+                'user_id'     => $user->id,
+                'role'        => 'employee',
+                'status'      => 'active',
+                'permissions' => array_values($permissions),
+            ]);
+            if (!$primaryMembership) {
+                $primaryMembership = $m;
+            }
+        }
 
         return response()->json([
             'data' => [
-                'id'          => $membership->id,
+                'id'          => $primaryMembership->id,
                 'name'        => $user->name,
                 'email'       => $user->email,
                 'role'        => 'Staf Operasional',
-                'permissions' => $membership->permissions,
-                'status'      => $membership->status,
+                'permissions' => $primaryMembership->permissions,
+                'status'      => $primaryMembership->status,
             ],
             'message' => "Pegawai '{$user->name}' berhasil ditambahkan ke toko.",
         ], 201);
@@ -513,9 +557,10 @@ class OwnerController extends Controller
      */
     public function updateEmployee(Request $request, $id)
     {
-        $store = $this->getOwnerStore();
+        $store    = $this->getOwnerStore();
+        $storeIds = $this->getOwnedStoreIds($store);
         $membership = StoreMembership::with('user')
-            ->where('store_id', $store->id)
+            ->whereIn('store_id', $storeIds)
             ->where('role', 'employee')
             ->findOrFail($id);
 
@@ -525,15 +570,21 @@ class OwnerController extends Controller
             'status'        => 'nullable|in:active,inactive',
         ]);
 
-        if (isset($validated['permissions'])) {
-            $membership->permissions = array_values($validated['permissions']);
-        }
+        $related = StoreMembership::whereIn('store_id', $storeIds)
+            ->where('user_id', $membership->user_id)
+            ->where('role', 'employee')
+            ->get();
 
-        if (isset($validated['status'])) {
-            $membership->status = $validated['status'];
+        foreach ($related as $rel) {
+            if (isset($validated['permissions'])) {
+                $rel->permissions = array_values($validated['permissions']);
+            }
+            if (isset($validated['status'])) {
+                $rel->status = $validated['status'];
+            }
+            $rel->save();
         }
-
-        $membership->save();
+        $membership->refresh();
 
         return response()->json([
             'data'    => $membership,
@@ -546,14 +597,18 @@ class OwnerController extends Controller
      */
     public function destroyEmployee($id)
     {
-        $store = $this->getOwnerStore();
+        $store    = $this->getOwnerStore();
+        $storeIds = $this->getOwnedStoreIds($store);
         $membership = StoreMembership::with('user')
-            ->where('store_id', $store->id)
+            ->whereIn('store_id', $storeIds)
             ->where('role', 'employee')
             ->findOrFail($id);
 
         $employeeName = $membership->user?->name ?? 'Pegawai';
-        $membership->delete();
+        StoreMembership::whereIn('store_id', $storeIds)
+            ->where('user_id', $membership->user_id)
+            ->where('role', 'employee')
+            ->delete();
 
         return response()->json([
             'message' => "Pegawai '{$employeeName}' berhasil dihapus dari daftar pegawai toko.",
@@ -570,19 +625,20 @@ class OwnerController extends Controller
      */
     public function expenses(Request $request)
     {
-        $store = $this->getOwnerStore();
+        $store    = $this->getOwnerStore();
+        $storeIds = $this->getOwnedStoreIds($store);
 
         $period = $request->get('period', 'this_month');
         [$start, $end] = $this->resolvePeriod($period, $request);
 
-        $expenses = Expense::forStore($store->id)
+        $expenses = Expense::whereIn('store_id', $storeIds)
             ->forPeriod($start, $end)
             ->with('creator')
             ->orderBy('date', 'desc')
             ->get();
 
         // Total pemasukan dari pesanan (non-cancelled) dalam periode
-        $totalIncome = Order::where('store_id', $store->id)
+        $totalIncome = Order::whereIn('store_id', $storeIds)
             ->whereNotIn('status', ['cancelled'])
             ->whereBetween('created_at', [$start . ' 00:00:00', $end . ' 23:59:59'])
             ->sum('subtotal');
@@ -642,7 +698,7 @@ class OwnerController extends Controller
     public function destroyExpense(int $id)
     {
         $store   = $this->getOwnerStore();
-        $expense = Expense::where('store_id', $store->id)->findOrFail($id);
+        $expense = Expense::whereIn('store_id', $this->getOwnedStoreIds($store))->findOrFail($id);
         $title   = $expense->title;
         $expense->delete();
 
@@ -661,7 +717,7 @@ class OwnerController extends Controller
     public function verifyPayment(Request $request, string $orderCode)
     {
         $store = $this->getOwnerStore();
-        $order = Order::where('store_id', $store->id)
+        $order = Order::whereIn('store_id', $this->getOwnedStoreIds($store))
             ->where('order_code', $orderCode)
             ->firstOrFail();
 
@@ -670,6 +726,12 @@ class OwnerController extends Controller
         ]);
 
         if ($request->action === 'approve') {
+            if (!$order->hasCompletedPayment()) {
+                return response()->json([
+                    'error'   => ['code' => 'PAYMENT_REQUIRED', 'message' => 'Pembeli belum mengunggah bukti pembayaran.'],
+                    'message' => 'Pembeli belum mengunggah bukti pembayaran.',
+                ], 422);
+            }
             $order->status = 'processing';
             $order->save();
             $message = "Pembayaran pesanan {$orderCode} disetujui. Status: Processing.";
@@ -752,9 +814,10 @@ class OwnerController extends Controller
         }
 
         return view('owner.orders_spk', [
-            'rankedOrders' => $rankedOrders,
-            'counts'       => $counts,
-            'store'        => $store,
+            'rankedOrders'    => $rankedOrders,
+            'counts'          => $counts,
+            'store'           => $store,
+            'indahSimulation' => $topsisService->getIndahSimulationData(),
         ]);
     }
 
@@ -882,7 +945,8 @@ class OwnerController extends Controller
      */
     private function buildBusinessIntelligenceData(Store $store): array
     {
-        $totalExpenses = (int) Expense::where('store_id', $store->id)->sum('amount');
+        $storeIds      = $this->getOwnedStoreIds($store);
+        $totalExpenses = (int) Expense::whereIn('store_id', $storeIds)->sum('amount');
 
         // Konsolidasi 3 UMKM (Rajungan, Ikan Kering, Kerupuk Ikan) di Pademawu, Pamekasan
         $consolidatedOmzet = 25579750;
@@ -892,7 +956,7 @@ class OwnerController extends Controller
         $estimatedCogs = (int) round($consolidatedOmzet * 0.68);
         $netProfit = max(0, $consolidatedOmzet - $estimatedCogs - $totalExpenses);
 
-        $lowStockProducts = Product::where('store_id', $store->id)
+        $lowStockProducts = Product::whereIn('store_id', $storeIds)
             ->where('is_active', true)
             ->where('stock_quantity', '<=', 20)
             ->orderBy('stock_quantity', 'asc')

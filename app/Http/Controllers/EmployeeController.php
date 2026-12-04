@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use App\Models\Store;
 use App\Models\Order;
 use App\Models\OrderItem;
@@ -15,7 +16,43 @@ class EmployeeController extends Controller
 {
     private function getStore(): Store
     {
-        return Store::firstOrCreate(['name' => 'Usaha Pak Hasan']);
+        $userId = Auth::id();
+        if ($userId) {
+            $memberStoreId = StoreMembership::where('user_id', $userId)
+                ->whereIn('role', ['employee', 'owner'])
+                ->where('status', 'active')
+                ->value('store_id');
+
+            if ($memberStoreId) {
+                $store = Store::find($memberStoreId);
+                if ($store) {
+                    return $store;
+                }
+            }
+        }
+
+        return Store::firstOrCreate(
+            ['name' => 'Usaha Pak Hasan'],
+            ['location_label' => 'Pademawu, Pamekasan, Madura', 'is_active' => true]
+        );
+    }
+
+    private function getEmployeeStoreIds(): array
+    {
+        $userId = Auth::id();
+        if ($userId) {
+            $storeIds = StoreMembership::where('user_id', $userId)
+                ->whereIn('role', ['employee', 'owner'])
+                ->where('status', 'active')
+                ->pluck('store_id')
+                ->all();
+
+            if (!empty($storeIds)) {
+                return array_values(array_unique($storeIds));
+            }
+        }
+
+        return [$this->getStore()->id];
     }
 
     private function checkEmployeePermission(string $permission): void
@@ -25,13 +62,14 @@ class EmployeeController extends Controller
             abort(401, 'Silakan masuk terlebih dahulu.');
         }
 
-        $store = $this->getStore();
-        $membership = StoreMembership::where('store_id', $store->id)
+        $storeIds = $this->getEmployeeStoreIds();
+        $memberships = StoreMembership::whereIn('store_id', $storeIds)
             ->where('user_id', $user->id)
             ->where('status', 'active')
-            ->first();
+            ->get();
 
-        if (!$membership || !$membership->hasPermission($permission)) {
+        $allowed = $memberships->contains(fn ($m) => $m->hasPermission($permission));
+        if (!$allowed) {
             abort(403, "Akses Ditolak: Anda tidak memiliki izin '{$permission}'.");
         }
     }
@@ -43,11 +81,11 @@ class EmployeeController extends Controller
     {
         $this->checkEmployeePermission('orders.read');
 
-        $store  = $this->getStore();
-        $status = $request->input('status', 'all');
+        $storeIds = $this->getEmployeeStoreIds();
+        $status   = $request->input('status', 'all');
 
-        $query = Order::with(['items', 'buyer'])
-            ->where('store_id', $store->id);
+        $query = Order::with(['items', 'buyer', 'store'])
+            ->whereIn('store_id', $storeIds);
 
         if ($status && $status !== 'all') {
             $query->where('status', $status);
@@ -56,28 +94,31 @@ class EmployeeController extends Controller
         $allOrders = $query->latest()->get()->map(function ($o) {
             $firstItem = $o->items->first();
             return [
-                'id'           => $o->id,
-                'order_code'   => $o->order_code,
-                'buyer_name'   => $o->recipient_name ?? ($o->buyer?->name ?? 'Pembeli'),
-                'buyer_phone'  => $o->recipient_phone ?? '0812-3456-7890',
-                'item_name'    => $firstItem?->product_name_snapshot ?? 'Produk Olahan Laut',
-                'quantity'     => $firstItem?->quantity ?? 1,
-                'unit'         => $firstItem?->unit_snapshot ?? 'kg',
-                'total_amount' => $o->subtotal,
-                'status'       => $o->status,
-                'date'         => $o->created_at->format('d M Y, H:i'),
+                'id'               => $o->id,
+                'order_code'       => $o->order_code,
+                'store_name'       => $o->store?->name ?? 'UMKM SeaSupply',
+                'buyer_name'       => $o->recipient_name ?? ($o->buyer?->name ?? 'Pembeli'),
+                'buyer_phone'      => $o->recipient_phone ?? '0812-3456-7890',
+                'item_name'        => $firstItem?->product_name_snapshot ?? 'Produk Olahan Laut',
+                'quantity'         => $firstItem?->quantity ?? 1,
+                'unit'             => $firstItem?->unit_snapshot ?? 'kg',
+                'total_amount'     => $o->subtotal,
+                'status'           => $o->status,
+                'payment_proof'    => $o->payment_proof ? Storage::url($o->payment_proof) : null,
+                'transaction_type' => $o->transaction_type ?? 'online',
+                'date'             => $o->created_at->format('d M Y, H:i'),
             ];
         });
 
         $counts = [
-            'pending'    => Order::where('store_id', $store->id)->where('status', 'pending')->count(),
-            'processing' => Order::where('store_id', $store->id)->where('status', 'processing')->count(),
-            'shipped'    => Order::where('store_id', $store->id)->where('status', 'shipped')->count(),
-            'completed'  => Order::where('store_id', $store->id)->where('status', 'completed')->count(),
-            'cancelled'  => Order::where('store_id', $store->id)->where('status', 'cancelled')->count(),
+            'pending'    => Order::whereIn('store_id', $storeIds)->where('status', 'pending')->count(),
+            'processing' => Order::whereIn('store_id', $storeIds)->where('status', 'processing')->count(),
+            'shipped'    => Order::whereIn('store_id', $storeIds)->where('status', 'shipped')->count(),
+            'completed'  => Order::whereIn('store_id', $storeIds)->where('status', 'completed')->count(),
+            'cancelled'  => Order::whereIn('store_id', $storeIds)->where('status', 'cancelled')->count(),
         ];
 
-        $products = Product::where('store_id', $store->id)
+        $products = Product::whereIn('store_id', $storeIds)
             ->where('is_active', true)
             ->orderBy('name', 'asc')
             ->get()
@@ -104,13 +145,14 @@ class EmployeeController extends Controller
     public function storeQuickSale(Request $request)
     {
         $user = Auth::user();
-        $store = $this->getStore();
-        $membership = StoreMembership::where('store_id', $store->id)
+        $storeIds = $this->getEmployeeStoreIds();
+        $memberships = StoreMembership::whereIn('store_id', $storeIds)
             ->where('user_id', $user?->id)
             ->where('status', 'active')
-            ->first();
+            ->get();
 
-        if (!$membership || !$membership->hasPermission('orders.update_status')) {
+        $allowed = $memberships->contains(fn ($m) => $m->hasPermission('orders.update_status'));
+        if (!$allowed) {
             return response()->json([
                 'error' => [
                     'code'    => 'FORBIDDEN',
@@ -128,8 +170,8 @@ class EmployeeController extends Controller
             'cash_received'  => 'nullable|integer|min:0',
         ]);
 
-        return DB::transaction(function () use ($validated, $store, $user) {
-            $product = Product::where('store_id', $store->id)->lockForUpdate()->findOrFail($validated['product_id']);
+        return DB::transaction(function () use ($validated, $storeIds, $user) {
+            $product = Product::whereIn('store_id', $storeIds)->lockForUpdate()->findOrFail($validated['product_id']);
 
             if (!$product->is_active || $product->stock_quantity < $validated['quantity']) {
                 return response()->json([
@@ -151,7 +193,7 @@ class EmployeeController extends Controller
 
             $order = Order::create([
                 'order_code'       => $orderCode,
-                'store_id'         => $store->id,
+                'store_id'         => $product->store_id,
                 'buyer_user_id'    => $user?->id,
                 'status'           => 'completed',
                 'subtotal'         => $subtotal,
@@ -185,13 +227,14 @@ class EmployeeController extends Controller
     public function updateOrderStatus(Request $request, $orderCode)
     {
         $user = Auth::user();
-        $store = $this->getStore();
-        $membership = StoreMembership::where('store_id', $store->id)
+        $storeIds = $this->getEmployeeStoreIds();
+        $memberships = StoreMembership::whereIn('store_id', $storeIds)
             ->where('user_id', $user?->id)
             ->where('status', 'active')
-            ->first();
+            ->get();
 
-        if (!$membership || !$membership->hasPermission('orders.update_status')) {
+        $allowed = $memberships->contains(fn ($m) => $m->hasPermission('orders.update_status'));
+        if (!$allowed) {
             return response()->json([
                 'error' => [
                     'code'    => 'FORBIDDEN',
@@ -204,11 +247,21 @@ class EmployeeController extends Controller
             'status' => 'required|in:pending,processing,shipped,completed,cancelled',
         ]);
 
-        $order = Order::with('items')->where('store_id', $store->id)->where('order_code', $orderCode)->firstOrFail();
+        $order = Order::with('items')->whereIn('store_id', $storeIds)->where('order_code', $orderCode)->firstOrFail();
 
         return DB::transaction(function () use ($order, $validated) {
             $oldStatus = $order->status;
             $newStatus = $validated['status'];
+
+            if ($errMsg = $order->validateStatusTransition($newStatus)) {
+                return response()->json([
+                    'error' => [
+                        'code'    => 'PAYMENT_REQUIRED',
+                        'message' => $errMsg,
+                    ],
+                    'message' => $errMsg,
+                ], 422);
+            }
 
             // Logika Pengembalian Stok pada Pembatalan:
             // Jika status pesanan diubah menjadi cancelled (Dibatalkan) oleh Pegawai, kembalikan kuantitas stok ke tabel products.
@@ -272,11 +325,11 @@ class EmployeeController extends Controller
     {
         $this->checkEmployeePermission('orders.read');
 
-        $store = $this->getStore();
+        $storeIds = $this->getEmployeeStoreIds();
 
-        $pendingCount    = Order::where('store_id', $store->id)->where('status', 'pending')->count();
-        $processingCount = Order::where('store_id', $store->id)->where('status', 'processing')->count();
-        $lowStockCount   = Product::where('store_id', $store->id)->where('stock_quantity', '<=', 10)->count();
+        $pendingCount    = Order::whereIn('store_id', $storeIds)->where('status', 'pending')->count();
+        $processingCount = Order::whereIn('store_id', $storeIds)->where('status', 'processing')->count();
+        $lowStockCount   = Product::whereIn('store_id', $storeIds)->where('stock_quantity', '<=', 10)->count();
 
         return view('employee.summary', compact('pendingCount', 'processingCount', 'lowStockCount'));
     }
@@ -288,10 +341,10 @@ class EmployeeController extends Controller
     {
         $this->checkEmployeePermission('products.read');
 
-        $store = $this->getStore();
+        $storeIds = $this->getEmployeeStoreIds();
 
         $products = Product::with('category')
-            ->where('store_id', $store->id)
+            ->whereIn('store_id', $storeIds)
             ->where('is_active', true)
             ->get()
             ->map(function ($p) {

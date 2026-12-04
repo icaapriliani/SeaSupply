@@ -8,42 +8,58 @@ use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ProfileController;
 
-// ── Redirect Root ke Katalog ─────────────────────────────────────────────────
-Route::get('/', fn() => redirect()->route('catalog.index'));
+// ── Redirect Root ke Login (Aman: Wajib Masuk Akun & Sandi) ──────────────────
+Route::get('/', function () {
+    if (\Illuminate\Support\Facades\Auth::check()) {
+        $membership = \App\Models\StoreMembership::where('user_id', \Illuminate\Support\Facades\Auth::id())
+            ->where('status', 'active')
+            ->first();
+
+        if ($membership && $membership->role === 'owner') {
+            return redirect()->route('owner.dashboard');
+        } elseif ($membership && $membership->role === 'employee') {
+            return redirect()->route('employee.orders');
+        }
+
+        return redirect()->route('catalog.index');
+    }
+
+    return redirect()->route('login');
+});
 
 // ── Authentication Routes ─────────────────────────────────────────────────────
 Route::get('/login',             [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login',            [AuthController::class, 'login'])->name('login.post')->middleware('throttle:5,1');
-Route::get('/login/demo/{role}', [AuthController::class, 'demoLogin'])->name('login.demo');
 Route::get('/register',          [AuthController::class, 'showRegister'])->name('register');
 Route::post('/register',         [AuthController::class, 'register'])->name('register.post');
 Route::post('/logout',           [AuthController::class, 'logout'])->name('logout');
 
-// ── Cart API (Session-based) ──────────────────────────────────────────────────
-Route::prefix('cart')->name('cart.')->group(function () {
+// ── Cart API (Wajib Autentikasi) ──────────────────────────────────────────────
+Route::prefix('cart')->name('cart.')->middleware('auth')->group(function () {
     Route::get('/items',                 [CartController::class, 'get'])->name('items');
     Route::post('/add',                  [CartController::class, 'add'])->name('add');
     Route::patch('/update/{productId}',  [CartController::class, 'update'])->name('update');
     Route::delete('/remove/{productId}', [CartController::class, 'remove'])->name('remove');
-    Route::post('/checkout',             [CartController::class, 'checkout'])->name('checkout')->middleware('auth');
+    Route::post('/checkout',             [CartController::class, 'checkout'])->name('checkout');
 });
 
-// ── Buyer Routes (Wireframe A & B) ───────────────────────────────────────────
-Route::get('/cart', [CatalogController::class, 'cart'])->name('cart.index');
+// ── Buyer Routes (Wajib Autentikasi) ──────────────────────────────────────────
+Route::middleware('auth')->group(function () {
+    Route::get('/cart', [CatalogController::class, 'cart'])->name('cart.index');
 
-Route::prefix('catalog')->name('catalog.')->group(function () {
-    Route::get('/',             [CatalogController::class, 'index'])->name('index');
-    Route::get('/product/{id}', [CatalogController::class, 'show'])->name('show');
-    Route::post('/order',       [CatalogController::class, 'storeOrder'])->name('order.store')->middleware('throttle:10,1');
+    Route::prefix('catalog')->name('catalog.')->group(function () {
+        Route::get('/',             [CatalogController::class, 'index'])->name('index');
+        Route::get('/product/{id}', [CatalogController::class, 'show'])->name('show');
+        Route::post('/order',       [CatalogController::class, 'storeOrder'])->name('order.store')->middleware('throttle:10,1');
 
-    // Riwayat pesanan pembeli (wajib login)
-    Route::get('/orders',       [CatalogController::class, 'orders'])->name('orders')->middleware('auth');
+        // Riwayat pesanan pembeli
+        Route::get('/orders',       [CatalogController::class, 'orders'])->name('orders');
 
-    // Upload bukti pembayaran (wajib login)
-    Route::post('/orders/{order}/upload-payment',
-                [CatalogController::class, 'uploadPaymentProof'])
-        ->name('order.upload_payment')
-        ->middleware('auth');
+        // Upload bukti pembayaran
+        Route::post('/orders/{order}/upload-payment',
+                    [CatalogController::class, 'uploadPaymentProof'])
+            ->name('order.upload_payment');
+    });
 });
 
 // ── Buyer Profile Route ───────────────────────────────────────────────────────

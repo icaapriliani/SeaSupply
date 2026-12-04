@@ -274,7 +274,7 @@
                     id: Number(product.id),
                     name: product.name,
                     category: product.category || 'Olahan Laut',
-                    store_name: product.store_name || 'Usaha Pak Hasan',
+                    store_name: product.store_name || 'UMKM Olahan Laut',
                     price: parseInt(product.price, 10),
                     unit: product.unit || 'kg',
                     stock: maxStock,

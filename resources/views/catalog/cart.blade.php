@@ -133,8 +133,17 @@
                 <label class="ss-label" for="cartPaymentMethod">Metode Pembayaran</label>
                 <select id="cartPaymentMethod" class="ss-select">
                     <option value="Transfer Bank (Menunggu Pembayaran)">Transfer Bank (BCA / BRI / Mandiri)</option>
-                    <option value="COD / Bayar di Tempat">COD / Bayar di Tempat</option>
                 </select>
+            </div>
+
+            <div style="background:var(--color-seafoam-bg);border:1px solid var(--color-seafoam);border-radius:var(--radius-sm);padding:var(--sp-3);font-size:12px;">
+                <div style="font-weight:700;color:var(--color-ocean-navy);margin-bottom:4px;">💳 Rekening Tujuan Transfer</div>
+                <div style="color:var(--color-ocean-navy);line-height:1.5;margin-bottom:8px;">
+                    <div><strong>BCA:</strong> 139-489-2011 (a.n SeaSupply Sentra UMKM Pademawu)</div>
+                    <div><strong>BRI:</strong> 0021-01-045892-50-3 (a.n SeaSupply Sentra UMKM Pademawu)</div>
+                </div>
+                <label class="ss-label" for="cartProofFile" style="font-size:12px;">Upload Bukti Transfer (JPG/PNG/WEBP, Maks 2MB — Opsional, bisa menyusul di Pesanan Saya)</label>
+                <input type="file" id="cartProofFile" accept="image/png,image/jpeg,image/jpg,image/webp" class="ss-input" style="padding:6px;font-size:12px;background:#fff;">
             </div>
 
             <div class="ss-input-group">
@@ -338,6 +347,7 @@ document.addEventListener('DOMContentLoaded', function () {
         errorBox.style.display = 'none';
 
         try {
+            const proofFile = document.getElementById('cartProofFile')?.files?.[0] || null;
             const createdCodes = [];
             for (const item of items) {
                 const res = await fetch('{{ route('catalog.order.store') }}', {
@@ -360,6 +370,24 @@ document.addEventListener('DOMContentLoaded', function () {
                 if (!res.ok) {
                     throw new Error(body.error?.message || body.message || `Gagal memesan ${item.name}`);
                 }
+
+                if (proofFile && body.data?.order_id) {
+                    const fd = new FormData();
+                    fd.append('proof_image', proofFile);
+                    const upRes = await fetch(`/catalog/orders/${body.data.order_id}/upload-payment`, {
+                        method: 'POST',
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': csrfToken || ''
+                        },
+                        body: fd
+                    });
+                    if (!upRes.ok) {
+                        const upBody = await upRes.json().catch(() => ({}));
+                        throw new Error(upBody.error?.message || upBody.message || 'Pesanan dibuat, tetapi unggah bukti bayar gagal.');
+                    }
+                }
+
                 createdCodes.push('#' + body.data.order_code);
             }
 

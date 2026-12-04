@@ -33,6 +33,15 @@ class SimulationSeeder extends Seeder
             ]
         );
 
+        $employee = User::firstOrCreate(
+            ['email' => 'rian@seasupply.local'],
+            [
+                'name'     => 'Rian Hidayat',
+                'phone'    => '0815-1234-5678',
+                'password' => Hash::make('password123'),
+            ]
+        );
+
         $buyerSumenep = User::firstOrCreate(
             ['email' => 'siti.sumenep@seasupply.local'],
             [
@@ -93,22 +102,47 @@ class SimulationSeeder extends Seeder
                     'permissions' => ['*'],
                 ]
             );
+
+            StoreMembership::firstOrCreate(
+                ['store_id' => $umkm->id, 'user_id' => $employee->id],
+                [
+                    'role'        => 'employee',
+                    'status'      => 'active',
+                    'permissions' => ['orders.read', 'orders.update_status', 'products.read'],
+                ]
+            );
         }
 
-        // 4. Produk Toko 1: 7 Grade Rajungan (COL, JB, JUS, BF, FW, SP, LM)
+        // Hapus data toko/produk lama luar daerah (mis. Usaha Pak Hasan / Cirebon, Jawa Barat) & kategori tidak terpakai
+        $legacyStores = Store::where('name', 'Usaha Pak Hasan')
+            ->orWhere('location_label', 'like', '%Cirebon%')
+            ->orWhere('location_label', 'like', '%Jawa Barat%')
+            ->get();
+
+        foreach ($legacyStores as $legacy) {
+            Order::where('store_id', $legacy->id)->delete();
+            Expense::where('store_id', $legacy->id)->delete();
+            Product::withTrashed()->where('store_id', $legacy->id)->forceDelete();
+            StoreMembership::where('store_id', $legacy->id)->delete();
+            $legacy->delete();
+        }
+
+        Category::whereNotIn('slug', ['rajungan', 'ikan', 'kerupuk'])->delete();
+
+        // 4. Produk Toko 1: 7 Grade Rajungan (COL, JB, JUS, BF, FW, SP, LM) — Harga sesuai data new.xlsx
         $rajunganGrades = [
-            ['code' => 'COL', 'name' => 'Rajungan Grade COL (Colossal)',    'price' => 380000, 'stock' => 15],
-            ['code' => 'JB',  'name' => 'Rajungan Grade JB (Jumbo)',        'price' => 340000, 'stock' => 20],
-            ['code' => 'JUS', 'name' => 'Rajungan Grade JUS (Jumbo Super)', 'price' => 310000, 'stock' => 18],
-            ['code' => 'BF',  'name' => 'Rajungan Grade BF (Backfin)',      'price' => 260000, 'stock' => 25],
-            ['code' => 'FW',  'name' => 'Rajungan Grade FW (Flower)',       'price' => 225000, 'stock' => 30],
-            ['code' => 'SP',  'name' => 'Rajungan Grade SP (Special)',      'price' => 195000, 'stock' => 35],
-            ['code' => 'LM',  'name' => 'Rajungan Grade LM (Lump)',         'price' => 285000, 'stock' => 22],
+            ['code' => 'COL', 'name' => 'Rajungan Grade COL (Colossal)',    'price' => 800000, 'stock' => 15],
+            ['code' => 'JB',  'name' => 'Rajungan Grade JB (Jumbo)',        'price' => 750000, 'stock' => 20],
+            ['code' => 'JUS', 'name' => 'Rajungan Grade JUS (Jumbo Super)', 'price' => 550000, 'stock' => 18],
+            ['code' => 'BF',  'name' => 'Rajungan Grade BF (Backfin)',      'price' => 500000, 'stock' => 25],
+            ['code' => 'FW',  'name' => 'Rajungan Grade FW (Flower)',       'price' => 600000, 'stock' => 30],
+            ['code' => 'SP',  'name' => 'Rajungan Grade SP (Special)',      'price' => 500000, 'stock' => 35],
+            ['code' => 'LM',  'name' => 'Rajungan Grade LM (Lump)',         'price' => 450000, 'stock' => 22],
         ];
 
         $rajunganProducts = [];
         foreach ($rajunganGrades as $g) {
-            $rajunganProducts[$g['code']] = Product::firstOrCreate(
+            $rajunganProducts[$g['code']] = Product::updateOrCreate(
                 ['store_id' => $storeRajungan->id, 'name' => $g['name']],
                 [
                     'category_id'    => $catRajungan->id,
@@ -123,18 +157,23 @@ class SimulationSeeder extends Seeder
             );
         }
 
-        // 5. Produk Toko 2: 5 Jenis Ikan Kering
+        // 5. Produk Toko 2: 5 Jenis Ikan Kering — Harga & nama sesuai data new.xlsx
+        Product::withTrashed()
+            ->where('store_id', $storeIkan->id)
+            ->whereIn('name', ['Ikan Jenggelek Kering', 'Ikan Konol Kering'])
+            ->forceDelete();
+
         $ikanTypes = [
-            ['key' => 'teri_besar',  'name' => 'Ikan Teri Besar Kering',  'price' => 65000, 'stock' => 40],
-            ['key' => 'teri_nasi',   'name' => 'Ikan Teri Nasi Kering',   'price' => 85000, 'stock' => 32],
-            ['key' => 'jenggelek',   'name' => 'Ikan Jenggelek Kering',   'price' => 48000, 'stock' => 45],
-            ['key' => 'konol',       'name' => 'Ikan Konol Kering',       'price' => 42000, 'stock' => 50],
-            ['key' => 'lajur_kecil', 'name' => 'Ikan Lajur Kecil Kering', 'price' => 38000, 'stock' => 60],
+            ['key' => 'teri_besar',  'name' => 'Ikan Teri Besar Kering',  'price' => 45000,  'stock' => 40],
+            ['key' => 'teri_nasi',   'name' => 'Ikan Teri Nasi Kering',   'price' => 100000, 'stock' => 32],
+            ['key' => 'jenggelek',   'name' => 'Ikan Kering Jenggelek',   'price' => 35000,  'stock' => 45],
+            ['key' => 'konol',       'name' => 'Ikan Kering Konol',       'price' => 25000,  'stock' => 50],
+            ['key' => 'lajur_kecil', 'name' => 'Ikan Lajur Kecil Kering', 'price' => 20000,  'stock' => 60],
         ];
 
         $ikanProducts = [];
         foreach ($ikanTypes as $i) {
-            $ikanProducts[$i['key']] = Product::firstOrCreate(
+            $ikanProducts[$i['key']] = Product::updateOrCreate(
                 ['store_id' => $storeIkan->id, 'name' => $i['name']],
                 [
                     'category_id'    => $catIkan->id,
@@ -149,8 +188,8 @@ class SimulationSeeder extends Seeder
             );
         }
 
-        // 6. Produk Toko 3: Kerupuk Ikan Original (Rp 40.000/kg)
-        $kerupukProduct = Product::firstOrCreate(
+        // 6. Produk Toko 3: Kerupuk Ikan Original (Rp 40.000/kg sesuai data new.xlsx)
+        $kerupukProduct = Product::updateOrCreate(
             ['store_id' => $storeKerupuk->id, 'name' => 'Kerupuk Ikan Original'],
             [
                 'category_id'    => $catKerupuk->id,
