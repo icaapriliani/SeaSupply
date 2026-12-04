@@ -46,6 +46,8 @@ Route::prefix('cart')->name('cart.')->middleware('auth')->group(function () {
 // ── Buyer Routes (Wajib Autentikasi) ──────────────────────────────────────────
 Route::middleware('auth')->group(function () {
     Route::get('/cart', [CatalogController::class, 'cart'])->name('cart.index');
+    Route::get('/favorites', [CatalogController::class, 'favorites'])->name('catalog.favorites');
+    Route::post('/favorites/toggle/{productId}', [CatalogController::class, 'toggleFavorite'])->name('favorites.toggle');
 
     Route::prefix('catalog')->name('catalog.')->group(function () {
         Route::get('/',             [CatalogController::class, 'index'])->name('index');

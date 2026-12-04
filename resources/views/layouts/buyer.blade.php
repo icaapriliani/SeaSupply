@@ -110,13 +110,16 @@
             </li>
             @endauth
             <li>
-                <a href="#" class="ss-nav__link" aria-label="Favorit">
+                <a href="{{ route('catalog.favorites') }}"
+                   class="ss-nav__link ss-nav__fav-link {{ request()->routeIs('catalog.favorites*') ? 'active' : '' }}"
+                   aria-label="Favorit">
                     <span class="ss-nav__link-icon" aria-hidden="true">
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
                         </svg>
                     </span>
                     <span>Favorit</span>
+                    <span class="ss-cart-badge" id="navFavBadge" style="{{ ($navFavoriteCount ?? 0) > 0 ? '' : 'display:none;' }}">{{ ($navFavoriteCount ?? 0) > 99 ? '99+' : ($navFavoriteCount ?? 0) }}</span>
                 </a>
             </li>
         </ul>
@@ -182,6 +185,13 @@
             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
         </svg>
         <span>Pesanan</span>
+    </a>
+    <a href="{{ route('catalog.favorites') }}" class="ss-mobile-nav__item {{ request()->routeIs('catalog.favorites*') ? 'active' : '' }}">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+        </svg>
+        <span>Favorit</span>
+        <span class="ss-cart-badge ss-cart-badge--mobile" id="mobileFavBadge" style="{{ ($navFavoriteCount ?? 0) > 0 ? '' : 'display:none;' }}">{{ ($navFavoriteCount ?? 0) > 99 ? '99+' : ($navFavoriteCount ?? 0) }}</span>
     </a>
     @auth
     <a href="{{ route('profile.edit') }}" class="ss-mobile-nav__item {{ request()->routeIs('profile.*') ? 'active' : '' }}">
@@ -313,6 +323,84 @@
     };
 
     document.addEventListener('DOMContentLoaded', syncBadges);
+
+    // ── FAVORIT PRODUK (AJAX DATABASE TOGGLE) ───────────────────────
+    function syncFavBadges(count) {
+        ['navFavBadge', 'mobileFavBadge'].forEach(id => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            if (count > 0) {
+                el.textContent = count > 99 ? '99+' : String(count);
+                el.style.display = 'inline-flex';
+            } else {
+                el.style.display = 'none';
+            }
+        });
+    }
+
+    function showFavToast(message, isFavorited) {
+        const container = document.getElementById('toastContainer');
+        if (!container) return;
+        const toast = document.createElement('div');
+        toast.className = 'ss-toast ' + (isFavorited ? 'ss-toast--success' : '');
+        toast.textContent = (isFavorited ? '❤️ ' : '🤍 ') + message;
+        container.appendChild(toast);
+        setTimeout(() => toast.remove(), 3000);
+    }
+
+    document.addEventListener('click', async function (e) {
+        const btn = e.target.closest('.btn-toggle-favorite');
+        if (!btn) return;
+        e.preventDefault();
+        e.stopPropagation();
+
+        if (btn.disabled) return;
+        btn.disabled = true;
+
+        const url = btn.dataset.favUrl;
+        const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+
+        try {
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': csrf,
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            });
+
+            if (res.status === 401) {
+                window.location.href = '{{ route("login") }}';
+                return;
+            }
+
+            const data = await res.json();
+            if (res.ok && data.status === 'ok') {
+                const productId = btn.dataset.productId;
+                document.querySelectorAll(`.btn-toggle-favorite[data-product-id="${productId}"]`).forEach(el => {
+                    el.classList.toggle('is-favorited', data.favorited);
+                    el.setAttribute('aria-pressed', data.favorited ? 'true' : 'false');
+                    el.setAttribute('title', data.favorited ? 'Hapus dari Favorit' : 'Simpan ke Favorit');
+                    const label = el.querySelector('.ss-fav-btn__label');
+                    if (label) {
+                        label.textContent = data.favorited ? 'Tersimpan di Favorit' : 'Favorit';
+                    }
+                });
+
+                syncFavBadges(Number(data.count || 0));
+                showFavToast(data.message, data.favorited);
+
+                window.dispatchEvent(new CustomEvent('seasupply:favorite-updated', {
+                    detail: { productId: Number(productId), favorited: data.favorited, count: Number(data.count || 0), trigger: btn }
+                }));
+            }
+        } catch (err) {
+            console.error(err);
+        } finally {
+            btn.disabled = false;
+        }
+    });
 })();
 </script>
 

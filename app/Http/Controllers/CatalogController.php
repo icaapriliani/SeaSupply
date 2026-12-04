@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use App\Models\Category;
+use App\Models\Favorite;
 use App\Models\Product;
 use App\Models\Order;
 use App\Models\OrderItem;
@@ -45,23 +46,11 @@ class CatalogController extends Controller
             });
         }
 
-        $products = $query->orderBy('id', 'asc')->get()->map(function ($p) {
-            return [
-                'id'             => $p->id,
-                'name'           => $p->name,
-                'category'       => $p->category?->name ?? 'Olahan Laut',
-                'category_id'    => $p->category?->slug ?? 'all',
-                'store_name'     => $p->store?->name ?? 'UMKM Bahari',
-                'store_location' => $p->store?->location_label ?? 'Indonesia',
-                'price'          => $p->price,
-                'unit'           => $p->unit,
-                'stock'          => $p->stock_quantity,
-                'is_available'   => $p->is_available,
-                'emoji'          => $p->emoji ?? '🐟',
-                'gradient'       => $p->gradient ?? 'linear-gradient(135deg,#D4E8F0,#A8D1E0)',
-                'description'    => $p->description,
-            ];
-        });
+        $products = $query->orderBy('id', 'asc')->get()->map(fn ($p) => $this->formatProduct($p));
+
+        $favoriteIds = Auth::check()
+            ? Favorite::where('user_id', Auth::id())->pluck('product_id')->all()
+            : [];
 
         // Format kategori untuk UI chip (tambahkan chip 'all')
         $categoryChips = collect([
@@ -80,6 +69,7 @@ class CatalogController extends Controller
             'categories'     => $categoryChips,
             'activeCategory' => $activeCategory,
             'search'         => $search,
+            'favoriteIds'    => $favoriteIds,
         ]);
     }
 
@@ -92,7 +82,78 @@ class CatalogController extends Controller
             ->where('is_active', true)
             ->findOrFail($id);
 
-        $product = [
+        $product = $this->formatProduct($p);
+        $isFavorited = Auth::check()
+            ? Favorite::where('user_id', Auth::id())->where('product_id', $p->id)->exists()
+            : false;
+
+        return view('catalog.show', compact('product', 'isFavorited'));
+    }
+
+    /**
+     * GET /favorites (Halaman Produk Favorit Pembeli)
+     */
+    public function favorites()
+    {
+        $products = Favorite::with(['product.store', 'product.category'])
+            ->where('user_id', Auth::id())
+            ->orderByDesc('created_at')
+            ->get()
+            ->pluck('product')
+            ->filter(fn ($p) => $p && $p->is_active)
+            ->map(fn ($p) => $this->formatProduct($p))
+            ->values();
+
+        return view('catalog.favorites', [
+            'products' => $products,
+        ]);
+    }
+
+    /**
+     * POST /favorites/toggle/{productId} (Simpan / Hapus Produk Favorit)
+     */
+    public function toggleFavorite(Request $request, int $productId)
+    {
+        $product = Product::where('is_active', true)->findOrFail($productId);
+        $userId  = Auth::id();
+
+        $existing = Favorite::where('user_id', $userId)
+            ->where('product_id', $product->id)
+            ->first();
+
+        if ($existing) {
+            $existing->delete();
+            $favorited = false;
+            $message   = "\"{$product->name}\" dihapus dari Favorit.";
+        } else {
+            Favorite::create([
+                'user_id'    => $userId,
+                'product_id' => $product->id,
+            ]);
+            $favorited = true;
+            $message   = "\"{$product->name}\" disimpan ke Favorit.";
+        }
+
+        $count = Favorite::where('user_id', $userId)->count();
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'status'    => 'ok',
+                'favorited' => $favorited,
+                'count'     => $count,
+                'message'   => $message,
+            ]);
+        }
+
+        return back()->with('success', $message);
+    }
+
+    /**
+     * Format model Product ke array tampilan katalog & favorit.
+     */
+    private function formatProduct(Product $p): array
+    {
+        return [
             'id'             => $p->id,
             'name'           => $p->name,
             'category'       => $p->category?->name ?? 'Olahan Laut',
@@ -107,8 +168,6 @@ class CatalogController extends Controller
             'gradient'       => $p->gradient ?? 'linear-gradient(135deg,#D4E8F0,#A8D1E0)',
             'description'    => $p->description,
         ];
-
-        return view('catalog.show', compact('product'));
     }
 
     /**

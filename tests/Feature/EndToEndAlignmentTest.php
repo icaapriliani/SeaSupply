@@ -205,4 +205,56 @@ class EndToEndAlignmentTest extends TestCase
 
         $this->assertEquals('completed', Order::findOrFail($orderId)->status);
     }
+
+    public function test_buyer_can_toggle_and_view_favorite_products(): void
+    {
+        $this->seed(SimulationSeeder::class);
+
+        $buyer   = User::where('email', 'ahmad.pamekasan@seasupply.local')->firstOrFail();
+        $product = Product::where('is_active', true)->firstOrFail();
+
+        // Katalog & halaman detail menampilkan tombol favorit yang aktif
+        $this->actingAs($buyer)
+            ->get(route('catalog.index'))
+            ->assertStatus(200)
+            ->assertSee('btn-toggle-favorite')
+            ->assertSee(route('catalog.favorites'));
+
+        $this->actingAs($buyer)
+            ->get(route('catalog.show', $product->id))
+            ->assertStatus(200)
+            ->assertSee('btn-toggle-favorite');
+
+        // Tambah ke favorit via JSON
+        $this->actingAs($buyer)
+            ->postJson(route('favorites.toggle', $product->id))
+            ->assertStatus(200)
+            ->assertJson([
+                'status'    => 'ok',
+                'favorited' => true,
+                'count'     => 1,
+            ]);
+
+        // Halaman /favorites menampilkan produk yang disimpan
+        $this->actingAs($buyer)
+            ->get(route('catalog.favorites'))
+            ->assertStatus(200)
+            ->assertSee($product->name);
+
+        // Hapus dari favorit via toggle kedua
+        $this->actingAs($buyer)
+            ->postJson(route('favorites.toggle', $product->id))
+            ->assertStatus(200)
+            ->assertJson([
+                'status'    => 'ok',
+                'favorited' => false,
+                'count'     => 0,
+            ]);
+
+        $this->actingAs($buyer)
+            ->get(route('catalog.favorites'))
+            ->assertStatus(200)
+            ->assertDontSee('data-fav-card="' . $product->id . '"', false)
+            ->assertSee('Belum ada produk favorit');
+    }
 }

@@ -4,66 +4,78 @@
      ========================================================================= --}}
 
 @if(isset($bi))
-<section aria-label="Business Intelligence Konsolidasi UMKM" class="mb-6">
+<section aria-label="Business Intelligence Konsolidasi UMKM" class="ss-bi-panel">
 
     {{-- Header Section --}}
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+    <div class="ss-bi-header">
         <div>
-            <h2 class="text-base sm:text-lg font-semibold text-[#123B4A]">
+            <h2 style="font-size:17px;font-weight:700;color:var(--color-ocean-navy);line-height:1.35;margin-bottom:4px;">
                 Business Intelligence Konsolidasi (3 UMKM Pademawu, Pamekasan)
             </h2>
-            <p class="text-xs text-[#66767B]">
+            <p style="font-size:12px;color:var(--color-muted);line-height:1.5;">
                 Ringkasan performa omset, volume penjualan, laba bersih, dan porsi kategori olahan laut Madura.
             </p>
         </div>
-        <span class="inline-flex items-center gap-1.5 self-start sm:self-auto px-3 py-1 rounded-full text-xs font-medium bg-[#EAF6F5] text-[#168C83] border border-[#83C5BE]/50">
-            <span class="w-2 h-2 rounded-full bg-[#168C83]"></span>
+        <span style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:9999px;font-size:12px;font-weight:600;background:#EAF6F5;color:#168C83;border:1px solid rgba(131,197,190,0.55);white-space:nowrap;">
+            <span style="width:8px;height:8px;border-radius:9999px;background:#168C83;display:inline-block;"></span>
             Pademawu &bull; Pamekasan &amp; Sumenep
         </span>
     </div>
 
-    {{-- 1. Kartu Metrik KPI BI (4 Kolom Responsif) --}}
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
+    {{-- 1. Kartu Metrik KPI BI (4 Kolom Responsif dengan Jarak Rapi) --}}
+    <div class="ss-bi-kpi-grid">
 
         {{-- KPI 1: Total Omset Konsolidasi --}}
-        <div class="bg-white rounded-xl p-4 shadow-sm border border-[#D9E1E2] border-t-4 border-t-[#123B4A]">
-            <div class="flex items-start justify-between gap-2">
-                <span class="text-xs font-medium text-[#66767B] uppercase tracking-wide">Total Omset Konsolidasi</span>
-                <span class="w-8 h-8 rounded-lg bg-[#EAF2FB] text-[#123B4A] flex items-center justify-center text-sm shrink-0">💰</span>
+        <div class="ss-bi-kpi-card" style="border-top:4px solid #123B4A;">
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
+                <span style="font-size:11px;font-weight:600;color:#66767B;text-transform:uppercase;letter-spacing:.04em;line-height:1.4;">
+                    Total Omset Konsolidasi
+                </span>
+                <span style="width:32px;height:32px;border-radius:8px;background:#EAF2FB;color:#123B4A;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;">
+                    💰
+                </span>
             </div>
-            <div class="mt-2 text-xl sm:text-2xl font-bold text-[#123B4A]">
+            <div style="font-size:21px;font-weight:700;color:#123B4A;line-height:1.2;">
                 Rp {{ number_format($bi['consolidated_omzet'], 0, ',', '.') }}
             </div>
-            <div class="mt-1.5 text-xs text-[#168C83] font-medium">
+            <div style="font-size:12px;color:#168C83;font-weight:500;line-height:1.4;">
                 Akumulasi 3 UMKM Olahan Laut
             </div>
         </div>
 
         {{-- KPI 2: Volume Terjual --}}
-        <div class="bg-white rounded-xl p-4 shadow-sm border border-[#D9E1E2] border-t-4 border-t-[#168C83]">
-            <div class="flex items-start justify-between gap-2">
-                <span class="text-xs font-medium text-[#66767B] uppercase tracking-wide">Volume Terjual</span>
-                <span class="w-8 h-8 rounded-lg bg-[#EAF6F5] text-[#168C83] flex items-center justify-center text-sm shrink-0">⚖️</span>
+        <div class="ss-bi-kpi-card" style="border-top:4px solid #168C83;">
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
+                <span style="font-size:11px;font-weight:600;color:#66767B;text-transform:uppercase;letter-spacing:.04em;line-height:1.4;">
+                    Volume Terjual
+                </span>
+                <span style="width:32px;height:32px;border-radius:8px;background:#EAF6F5;color:#168C83;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;">
+                    ⚖️
+                </span>
             </div>
-            <div class="mt-2 text-xl sm:text-2xl font-bold text-[#168C83]">
+            <div style="font-size:21px;font-weight:700;color:#168C83;line-height:1.2;">
                 {{ number_format($bi['consolidated_volume_kg'], 2, ',', '.') }} kg
             </div>
-            <div class="mt-1.5 text-xs text-[#66767B]">
+            <div style="font-size:12px;color:#66767B;line-height:1.4;">
                 Total berat produk terkirim
             </div>
         </div>
 
         {{-- KPI 3: Laba Bersih Usaha --}}
-        <div class="bg-white rounded-xl p-4 shadow-sm border border-[#D9E1E2] border-t-4 border-t-[#83C5BE]">
-            <div class="flex items-start justify-between gap-2">
-                <span class="text-xs font-medium text-[#66767B] uppercase tracking-wide">Laba Bersih Usaha</span>
-                <span class="w-8 h-8 rounded-lg bg-[#E8F5EE] text-[#27845A] flex items-center justify-center text-sm shrink-0">📈</span>
+        <div class="ss-bi-kpi-card" style="border-top:4px solid #83C5BE;">
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
+                <span style="font-size:11px;font-weight:600;color:#66767B;text-transform:uppercase;letter-spacing:.04em;line-height:1.4;">
+                    Laba Bersih Usaha
+                </span>
+                <span style="width:32px;height:32px;border-radius:8px;background:#E8F5EE;color:#27845A;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;">
+                    📈
+                </span>
             </div>
-            <div class="mt-2 text-xl sm:text-2xl font-bold text-[#123B4A]">
+            <div style="font-size:21px;font-weight:700;color:#123B4A;line-height:1.2;">
                 Rp {{ number_format($bi['net_profit'], 0, ',', '.') }}
             </div>
-            <div class="mt-1.5 text-xs text-[#27845A] font-medium">
-                Setelah HPP &amp; kas operasional (Rp {{ number_format($bi['total_expenses'], 0, ',', '.') }})
+            <div style="font-size:12px;color:#27845A;font-weight:500;line-height:1.4;">
+                Setelah kas operasional Rp {{ number_format($bi['total_expenses'], 0, ',', '.') }}
             </div>
         </div>
 
@@ -71,17 +83,19 @@
         @php
             $hasLowStock = ($bi['low_stock_count'] ?? 0) > 0;
         @endphp
-        <div class="bg-white rounded-xl p-4 shadow-sm border border-[#D9E1E2] border-t-4 {{ $hasLowStock ? 'border-t-[#E76F51]' : 'border-t-[#27845A]' }}">
-            <div class="flex items-start justify-between gap-2">
-                <span class="text-xs font-medium text-[#66767B] uppercase tracking-wide">Indikator Stok Minimum</span>
-                <span class="w-8 h-8 rounded-lg {{ $hasLowStock ? 'bg-[#FAEAEA] text-[#C94C4C]' : 'bg-[#E8F5EE] text-[#27845A]' }} flex items-center justify-center text-sm shrink-0">
+        <div class="ss-bi-kpi-card" style="border-top:4px solid {{ $hasLowStock ? '#E76F51' : '#27845A' }};">
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
+                <span style="font-size:11px;font-weight:600;color:#66767B;text-transform:uppercase;letter-spacing:.04em;line-height:1.4;">
+                    Indikator Stok Minimum
+                </span>
+                <span style="width:32px;height:32px;border-radius:8px;background:{{ $hasLowStock ? '#FAEAEA' : '#E8F5EE' }};color:{{ $hasLowStock ? '#C94C4C' : '#27845A' }};display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;">
                     {{ $hasLowStock ? '⚠️' : '✅' }}
                 </span>
             </div>
-            <div class="mt-2 text-xl sm:text-2xl font-bold {{ $hasLowStock ? 'text-[#C94C4C]' : 'text-[#27845A]' }}">
+            <div style="font-size:21px;font-weight:700;color:{{ $hasLowStock ? '#C94C4C' : '#27845A' }};line-height:1.2;">
                 {{ $bi['low_stock_count'] }} Produk
             </div>
-            <div class="mt-1.5 text-xs {{ $hasLowStock ? 'text-[#C94C4C]' : 'text-[#27845A]' }}">
+            <div style="font-size:12px;color:{{ $hasLowStock ? '#C94C4C' : '#27845A' }};line-height:1.4;">
                 @if($hasLowStock)
                     Perlu restock (&le; 20 unit)
                 @else
@@ -93,54 +107,54 @@
     </div>
 
     {{-- 2. Grafik Tren Omset & Diagram Donat 3 UMKM --}}
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+    <div class="ss-bi-chart-grid">
 
-        {{-- Grafik Tren Omset Bulanan / Mingguan (2/3 width di desktop) --}}
-        <div class="lg:col-span-2 bg-white rounded-xl p-4 sm:p-5 shadow-sm border border-[#D9E1E2]">
-            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+        {{-- Grafik Tren Omset Bulanan / Mingguan --}}
+        <div class="ss-bi-chart-card">
+            <div class="ss-bi-chart-card__header">
                 <div>
-                    <h3 class="text-base font-semibold text-[#123B4A]">Tren Omset Penjualan</h3>
-                    <p class="text-xs text-[#66767B]" id="biTrendSubtitle">Pertumbuhan omset konsolidasi 6 bulan terakhir</p>
+                    <h3 style="font-size:15px;font-weight:600;color:#123B4A;margin-bottom:2px;">Tren Omset Penjualan</h3>
+                    <p style="font-size:12px;color:#66767B;" id="biTrendSubtitle">Pertumbuhan omset konsolidasi 6 bulan terakhir</p>
                 </div>
-                <div class="inline-flex rounded-lg bg-[#F7F9F8] p-1 border border-[#D9E1E2] self-start sm:self-auto" role="group" aria-label="Pilih periode tren omset">
+                <div class="ss-bi-toggle" role="group" aria-label="Pilih periode tren omset">
                     <button type="button"
                             id="btnTrendMonthly"
-                            class="px-3 py-1.5 text-xs font-semibold rounded-md bg-[#123B4A] text-white transition cursor-pointer">
+                            class="ss-bi-toggle__btn is-active">
                         Bulanan
                     </button>
                     <button type="button"
                             id="btnTrendWeekly"
-                            class="px-3 py-1.5 text-xs font-semibold rounded-md text-[#66767B] hover:text-[#123B4A] transition cursor-pointer">
+                            class="ss-bi-toggle__btn">
                         Mingguan
                     </button>
                 </div>
             </div>
-            <div class="relative w-full h-64 sm:h-72">
+            <div style="position:relative;width:100%;height:260px;">
                 <canvas id="biRevenueTrendChart"></canvas>
             </div>
         </div>
 
-        {{-- Diagram Donat Porsi Penjualan 3 UMKM (1/3 width di desktop) --}}
-        <div class="bg-white rounded-xl p-4 sm:p-5 shadow-sm border border-[#D9E1E2] flex flex-col justify-between">
-            <div>
-                <h3 class="text-base font-semibold text-[#123B4A]">Porsi Penjualan 3 UMKM</h3>
-                <p class="text-xs text-[#66767B] mb-3">Kontribusi kategori olahan laut Pademawu</p>
+        {{-- Diagram Donat Porsi Penjualan 3 UMKM --}}
+        <div class="ss-bi-chart-card" style="justify-content:space-between;">
+            <div style="margin-bottom:12px;">
+                <h3 style="font-size:15px;font-weight:600;color:#123B4A;margin-bottom:2px;">Porsi Penjualan 3 UMKM</h3>
+                <p style="font-size:12px;color:#66767B;">Kontribusi kategori olahan laut Pademawu</p>
             </div>
 
-            <div class="relative w-full h-48 flex items-center justify-center my-1">
+            <div style="position:relative;width:100%;height:190px;display:flex;align-items:center;justify-content:center;margin:6px 0;">
                 <canvas id="biUmkmDonutChart"></canvas>
             </div>
 
-            <div class="mt-4 space-y-2 border-t border-[#D9E1E2] pt-3">
+            <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--color-border);display:flex;flex-direction:column;gap:8px;">
                 @foreach($bi['umkm_share'] as $item)
-                <div class="flex items-center justify-between text-xs">
-                    <div class="flex items-center gap-2">
-                        <span class="w-3 h-3 rounded-sm shrink-0" style="background-color: {{ $item['color'] }};"></span>
-                        <span class="font-medium text-[#25343A]">{{ $item['name'] }}</span>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;">
+                    <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+                        <span style="width:11px;height:11px;border-radius:3px;flex-shrink:0;background-color:{{ $item['color'] }};"></span>
+                        <span style="font-weight:500;color:#25343A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ $item['name'] }}</span>
                     </div>
-                    <div class="text-right">
-                        <span class="font-bold text-[#123B4A]">{{ $item['percent'] }}%</span>
-                        <span class="text-[#66767B] ml-1">(Rp {{ number_format($item['omzet'], 0, ',', '.') }})</span>
+                    <div style="text-align:right;white-space:nowrap;">
+                        <span style="font-weight:700;color:#123B4A;">{{ $item['percent'] }}%</span>
+                        <span style="color:#66767B;margin-left:4px;">(Rp {{ number_format($item['omzet'], 0, ',', '.') }})</span>
                     </div>
                 </div>
                 @endforeach
@@ -161,7 +175,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const weeklyData  = @json($bi['weekly_trend']);
     const umkmShare   = @json($bi['umkm_share']);
 
-    // 1. Tren Omset Chart (Bar + Line)
+    // 1. Tren Omset Chart
     const trendCanvas = document.getElementById('biRevenueTrendChart');
     if (trendCanvas) {
         const trendCtx = trendCanvas.getContext('2d');
@@ -215,10 +229,8 @@ document.addEventListener('DOMContentLoaded', function () {
         const subtitle   = document.getElementById('biTrendSubtitle');
 
         const setActiveButton = (activeBtn, inactiveBtn) => {
-            activeBtn.classList.add('bg-[#123B4A]', 'text-white');
-            activeBtn.classList.remove('text-[#66767B]');
-            inactiveBtn.classList.remove('bg-[#123B4A]', 'text-white');
-            inactiveBtn.classList.add('text-[#66767B]');
+            activeBtn.classList.add('is-active');
+            inactiveBtn.classList.remove('is-active');
         };
 
         btnMonthly?.addEventListener('click', () => {

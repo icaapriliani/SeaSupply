@@ -49,6 +49,11 @@ class Product extends Model
         return $this->hasMany(OrderItem::class);
     }
 
+    public function favorites(): HasMany
+    {
+        return $this->hasMany(Favorite::class);
+    }
+
     public function getIsAvailableAttribute(): bool
     {
         return $this->is_active && $this->stock_quantity > 0;
