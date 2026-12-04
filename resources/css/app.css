@@ -75,21 +75,23 @@
 }
 
 /* ── 2. Base Reset & Global ─────────────────────────────────── */
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+@layer base {
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-html { scroll-behavior: smooth; }
+    html { scroll-behavior: smooth; }
 
-body {
-    font-family: var(--font-family);
-    font-size: var(--fs-body);
-    color: var(--color-ink);
-    background-color: var(--color-surface);
-    line-height: 1.5;
-    -webkit-font-smoothing: antialiased;
+    body {
+        font-family: var(--font-family);
+        font-size: var(--fs-body);
+        color: var(--color-ink);
+        background-color: var(--color-surface);
+        line-height: 1.5;
+        -webkit-font-smoothing: antialiased;
+    }
+
+    img { max-width: 100%; display: block; }
+    a  { text-decoration: none; color: inherit; }
 }
-
-img { max-width: 100%; display: block; }
-a  { text-decoration: none; color: inherit; }
 
 /* ── 3. Typography Utilities ────────────────────────────────── */
 .ss-h1 { font-size: var(--fs-h1); font-weight: var(--fw-bold);    color: var(--color-ink); line-height: 1.25; }
@@ -1377,5 +1379,156 @@ a  { text-decoration: none; color: inherit; }
 
     .ss-mobile-cards {
         display: flex;
+    }
+}
+
+/* ── 22. FAVORIT & BUSINESS INTELLIGENCE OWNER PANEL ─────────────── */
+.ss-nav__fav-link {
+    position: relative;
+}
+
+.ss-fav-btn {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 3;
+    width: 34px;
+    height: 34px;
+    border-radius: var(--radius-full);
+    border: 1px solid rgba(255, 255, 255, 0.85);
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(4px);
+    color: var(--color-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(18, 59, 74, 0.14);
+    transition: transform 0.15s ease, color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.ss-fav-btn:hover {
+    transform: scale(1.06);
+    color: var(--color-coral);
+    background: #FFFFFF;
+}
+
+.ss-fav-btn.is-favorited {
+    color: var(--color-coral);
+    background: #FFF1EE;
+    border-color: rgba(231, 111, 81, 0.35);
+}
+
+.ss-fav-btn.is-favorited svg {
+    fill: currentColor;
+}
+
+.ss-bi-panel {
+    background: var(--color-white);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-low);
+    padding: var(--sp-5);
+    margin-bottom: var(--sp-6);
+}
+
+.ss-bi-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-3);
+    padding-bottom: var(--sp-4);
+    margin-bottom: var(--sp-5);
+    border-bottom: 1px solid var(--color-border);
+}
+
+.ss-bi-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--sp-4);
+    margin-bottom: var(--sp-5);
+}
+
+.ss-bi-kpi-card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.ss-bi-chart-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: var(--sp-4);
+    align-items: stretch;
+}
+
+.ss-bi-chart-card {
+    background: var(--color-white);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+}
+
+.ss-bi-chart-card__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-3);
+    margin-bottom: var(--sp-4);
+}
+
+.ss-bi-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+}
+
+.ss-bi-toggle__btn {
+    padding: 6px 14px;
+    border-radius: 6px;
+    border: none;
+    background: transparent;
+    color: var(--color-muted);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.ss-bi-toggle__btn.is-active {
+    background: var(--color-ocean-navy);
+    color: var(--color-white);
+}
+
+@media (max-width: 1100px) {
+    .ss-bi-kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .ss-bi-chart-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 640px) {
+    .ss-bi-panel {
+        padding: var(--sp-4);
+    }
+
+    .ss-bi-kpi-grid {
+        grid-template-columns: 1fr;
     }
 }

@@ -145,6 +145,18 @@
                          style="background:{{ $product['gradient'] }};height:100%;position:absolute;inset:0;display:flex;align-items:center;justify-content:center;">
                         <span style="font-size:52px;filter:drop-shadow(0 2px 6px rgba(0,0,0,.12));">{{ $product['emoji'] }}</span>
                     </div>
+                    @php $isFav = in_array($product['id'], $favoriteIds ?? []); @endphp
+                    <button type="button"
+                            class="ss-fav-btn btn-toggle-favorite {{ $isFav ? 'is-favorited' : '' }}"
+                            data-product-id="{{ $product['id'] }}"
+                            data-fav-url="{{ route('favorites.toggle', $product['id']) }}"
+                            aria-label="Simpan {{ $product['name'] }} ke favorit"
+                            aria-pressed="{{ $isFav ? 'true' : 'false' }}"
+                            title="{{ $isFav ? 'Hapus dari Favorit' : 'Simpan ke Favorit' }}">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+                        </svg>
+                    </button>
                     @if(! $product['is_available'])
                     <div style="position:absolute;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;z-index:1;">
                         <span class="ss-badge ss-badge--out-of-stock">Stok Habis</span>
