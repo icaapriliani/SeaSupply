@@ -36,22 +36,22 @@ class EndToEndAlignmentTest extends TestCase
         $this->seed(SimulationSeeder::class);
 
         $this->post('/login', [
-            'email'    => 'hasan@seasupply.local',
-            'password' => 'password123',
+            'email'    => 'hasan@seasupply.com',
+            'password' => '12345',
         ])->assertRedirect(route('owner.dashboard'));
 
         $this->post('/logout');
 
         $this->post('/login', [
-            'email'    => 'rian@seasupply.local',
-            'password' => 'password123',
+            'email'    => 'rian@seasupply.com',
+            'password' => '12345',
         ])->assertRedirect(route('employee.orders'));
 
         $this->post('/logout');
 
         $this->post('/login', [
-            'email'    => 'ahmad.pamekasan@seasupply.local',
-            'password' => 'password123',
+            'email'    => 'ahmad.pamekasan@seasupply.com',
+            'password' => '12345',
         ])->assertRedirect(route('catalog.index'));
     }
 
@@ -60,9 +60,9 @@ class EndToEndAlignmentTest extends TestCase
         Storage::fake('public');
         $this->seed(SimulationSeeder::class);
 
-        $buyer    = User::where('email', 'ahmad.pamekasan@seasupply.local')->firstOrFail();
-        $owner    = User::where('email', 'hasan@seasupply.local')->firstOrFail();
-        $employee = User::where('email', 'rian@seasupply.local')->firstOrFail();
+        $buyer    = User::where('email', 'ahmad.pamekasan@seasupply.com')->firstOrFail();
+        $owner    = User::where('email', 'hasan@seasupply.com')->firstOrFail();
+        $employee = User::where('email', 'rian@seasupply.com')->firstOrFail();
 
         $product      = Product::where('name', 'like', '%Rajungan%')->firstOrFail();
         $initialStock = $product->stock_quantity;
@@ -138,9 +138,9 @@ class EndToEndAlignmentTest extends TestCase
         Storage::fake('public');
         $this->seed(SimulationSeeder::class);
 
-        $buyer    = User::where('email', 'ahmad.pamekasan@seasupply.local')->firstOrFail();
-        $owner    = User::where('email', 'hasan@seasupply.local')->firstOrFail();
-        $employee = User::where('email', 'rian@seasupply.local')->firstOrFail();
+        $buyer    = User::where('email', 'ahmad.pamekasan@seasupply.com')->firstOrFail();
+        $owner    = User::where('email', 'hasan@seasupply.com')->firstOrFail();
+        $employee = User::where('email', 'rian@seasupply.com')->firstOrFail();
         $product  = Product::where('is_active', true)->firstOrFail();
 
         // Pembeli checkout (belum unggah bukti bayar)
@@ -210,7 +210,7 @@ class EndToEndAlignmentTest extends TestCase
     {
         $this->seed(SimulationSeeder::class);
 
-        $buyer   = User::where('email', 'ahmad.pamekasan@seasupply.local')->firstOrFail();
+        $buyer   = User::where('email', 'ahmad.pamekasan@seasupply.com')->firstOrFail();
         $product = Product::where('is_active', true)->firstOrFail();
 
         // Katalog & halaman detail menampilkan tombol favorit yang aktif

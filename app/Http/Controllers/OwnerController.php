@@ -506,7 +506,7 @@ class OwnerController extends Controller
         $validated = $request->validate([
             'name'          => 'required|string|max:255',
             'email'         => 'required|email|max:255|unique:users,email',
-            'password'      => 'required|string|min:6',
+            'password'      => 'required|string|min:5',
             'permissions'   => 'nullable|array',
             'permissions.*' => 'string|in:orders.read,orders.update_status,products.read',
         ]);

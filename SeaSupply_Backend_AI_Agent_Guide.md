@@ -42,6 +42,6 @@ Anda bertindak sebagai **Senior Backend Engineer** yang mengimplementasikan fitu
 
 ## 3. Akun Demo Bawaan Seeder
 
-- **Owner:** `hasan@seasupply.local` / `password123`
-- **Employee:** `rian@seasupply.local` / `password123`
-- **Buyer:** `budi@seasupply.local` / `password123`
+- **Owner:** `hasan@seasupply.com` / `12345`
+- **Employee:** `rian@seasupply.com` / `12345`
+- **Buyer:** `budi@seasupply.com` / `12345`

@@ -53,7 +53,7 @@
                 </div>
 
                 <div class="ss-input-group">
-                    <label class="ss-label" for="password">Kata Sandi (Min. 6 Karakter)</label>
+                    <label class="ss-label" for="password">Kata Sandi (Min. 5 Karakter)</label>
                     <input type="password" name="password" id="password" class="ss-input" placeholder="••••••••" required>
                 </div>
 

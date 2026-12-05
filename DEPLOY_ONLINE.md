@@ -56,6 +56,6 @@ Cocok jika sudah punya paket *shared hosting* atau domain `.my.id` / `.com`:
 ---
 
 ## Akun Bawaan Setelah Seeding (`SimulationSeeder`)
-- **Owner:** `hasan@seasupply.local` / `password123`
-- **Pegawai:** `rian@seasupply.local` / `password123`
-- **Pembeli:** `ahmad.pamekasan@seasupply.local` atau `siti.sumenep@seasupply.local` / `password123` (atau daftar akun baru lewat `/register`)
+- **Owner:** `hasan@seasupply.com` / `12345`
+- **Pegawai:** `rian@seasupply.com` / `12345`
+- **Pembeli:** `ahmad.pamekasan@seasupply.com` atau `siti.sumenep@seasupply.com` / `12345` (atau daftar akun baru lewat `/register`)
