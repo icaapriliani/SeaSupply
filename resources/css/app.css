@@ -114,12 +114,12 @@
 .ss-nav__inner {
     max-width: 1200px;
     margin: 0 auto;
-    padding: 0 var(--sp-5);
+    padding: 0 var(--sp-4);
     height: 60px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--sp-5);
+    gap: var(--sp-3);
 }
 
 .ss-nav__brand {
@@ -190,7 +190,7 @@
     flex-direction: column;
     align-items: center;
     gap: 2px;
-    padding: var(--sp-1) var(--sp-3);
+    padding: var(--sp-1) var(--sp-2);
     border-radius: var(--radius-xs);
     font-size: var(--fs-caption);
     font-weight: var(--fw-medium);
@@ -1077,7 +1077,7 @@
 }
 
 /* ── 25. RESPONSIVE ─────────────────────────────────────────── */
-@media (max-width: 768px) {
+@media (max-width: 960px) {
     body { padding-bottom: 68px; }
 
     .ss-nav__inner   { padding: 0 var(--sp-3); gap: var(--sp-2); height: 56px; }
@@ -1086,7 +1086,9 @@
     .ss-nav__profile-btn { display: none; }
 
     .ss-mobile-nav   { display: flex; }
+}
 
+@media (max-width: 768px) {
     .ss-page { padding: var(--sp-3); }
     .ss-hero { padding: var(--sp-5); border-radius: var(--radius-sm); }
     .ss-hero__title { font-size: 22px; }

@@ -88,11 +88,16 @@
             </form>
 
             {{-- Register Link --}}
-            <div style="text-align: center; margin-top: var(--sp-4); padding-top: var(--sp-4); border-top: 1px solid var(--color-border);">
+            <div style="text-align: center; margin-top: var(--sp-4); padding-top: var(--sp-4); border-top: 1px solid var(--color-border); display: flex; flex-direction: column; gap: 8px;">
                 <p class="ss-caption">
                     Belum punya akun? 
                     <a href="{{ route('register') }}" style="color: var(--color-sea-teal); font-weight: 600; text-decoration: underline;">
                         Daftar sebagai Pembeli
+                    </a>
+                </p>
+                <p class="ss-caption">
+                    <a href="{{ route('home') }}" style="color: var(--color-ocean-navy); font-weight: 600;">
+                        &larr; Kembali ke Beranda
                     </a>
                 </p>
             </div>

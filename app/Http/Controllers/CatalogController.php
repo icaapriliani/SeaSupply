@@ -52,6 +52,11 @@ class CatalogController extends Controller
             ? Favorite::where('user_id', Auth::id())->pluck('product_id')->all()
             : [];
 
+        $stores = Store::where('is_active', true)
+            ->withCount(['products' => fn ($q) => $q->where('is_active', true)])
+            ->orderBy('id', 'asc')
+            ->get();
+
         // Format kategori untuk UI chip (tambahkan chip 'all')
         $categoryChips = collect([
             ['id' => 'all', 'slug' => 'all', 'name' => 'Semua Produk', 'icon' => '🛒']
@@ -70,6 +75,7 @@ class CatalogController extends Controller
             'activeCategory' => $activeCategory,
             'search'         => $search,
             'favoriteIds'    => $favoriteIds,
+            'stores'         => $stores,
         ]);
     }
 

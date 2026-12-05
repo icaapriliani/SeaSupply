@@ -15,17 +15,37 @@ class EndToEndAlignmentTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_unauthenticated_users_are_locked_to_login_and_demo_routes_are_disabled(): void
+    public function test_guests_see_beranda_first_while_staff_and_checkout_require_login(): void
     {
-        $this->get('/')->assertRedirect(route('login'));
-        $this->get('/catalog')->assertRedirect(route('login'));
+        $this->seed(SimulationSeeder::class);
+        $product = Product::where('is_active', true)->firstOrFail();
+
+        // Tampilan awal (/) & katalog dapat dibuka tamu sebelum login
+        $home = $this->get('/');
+        $home->assertStatus(200);
+        $home->assertSee('Temukan produk');
+        $home->assertSee('Sentra UMKM Mitra Pademawu');
+        $home->assertSee('Olahan Rajungan Hj. Abdul Aziz');
+        $home->assertSee($product->name);
+
+        $this->get('/catalog')->assertStatus(200);
+        $this->get('/catalog/product/' . $product->id)
+            ->assertStatus(200)
+            ->assertSee('Masuk untuk Memesan');
+
+        // Akses keranjang, favorit, pesanan, profil, dan panel staf tetap wajib login
         $this->get('/cart')->assertRedirect(route('login'));
+        $this->get('/favorites')->assertRedirect(route('login'));
+        $this->get('/catalog/orders')->assertRedirect(route('login'));
+        $this->get('/owner/dashboard')->assertRedirect(route('login'));
+        $this->get('/employee/orders')->assertRedirect(route('login'));
         $this->postJson('/catalog/order', [])->assertStatus(401);
+        $this->postJson('/favorites/toggle/' . $product->id)->assertStatus(401);
 
         $loginPage = $this->get('/login');
         $loginPage->assertStatus(200);
         $loginPage->assertDontSee('1-Click Demo Login');
-        $loginPage->assertDontSee('Kembali ke Katalog Publik');
+        $loginPage->assertSee('Kembali ke Beranda');
 
         $this->get('/login/demo/owner')->assertStatus(404);
         $this->get('/login/demo/employee')->assertStatus(404);

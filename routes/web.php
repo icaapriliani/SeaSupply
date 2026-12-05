@@ -8,8 +8,8 @@ use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ProfileController;
 
-// ── Redirect Root ke Login (Aman: Wajib Masuk Akun & Sandi) ──────────────────
-Route::get('/', function () {
+// ── Beranda Utama (Publik untuk Tamu/Pembeli; Staff diarahkan ke Panel) ─────
+Route::get('/', function (\Illuminate\Http\Request $request) {
     if (\Illuminate\Support\Facades\Auth::check()) {
         $membership = \App\Models\StoreMembership::where('user_id', \Illuminate\Support\Facades\Auth::id())
             ->where('status', 'active')
@@ -20,12 +20,10 @@ Route::get('/', function () {
         } elseif ($membership && $membership->role === 'employee') {
             return redirect()->route('employee.orders');
         }
-
-        return redirect()->route('catalog.index');
     }
 
-    return redirect()->route('login');
-});
+    return app(CatalogController::class)->index($request);
+})->name('home');
 
 // ── Authentication Routes ─────────────────────────────────────────────────────
 Route::get('/login',             [AuthController::class, 'showLogin'])->name('login');
@@ -43,15 +41,19 @@ Route::prefix('cart')->name('cart.')->middleware('auth')->group(function () {
     Route::post('/checkout',             [CartController::class, 'checkout'])->name('checkout');
 });
 
-// ── Buyer Routes (Wajib Autentikasi) ──────────────────────────────────────────
+// ── Public Beranda & Katalog Routes (Dapat Diakses Sebelum Login) ────────────
+Route::prefix('catalog')->name('catalog.')->group(function () {
+    Route::get('/',             [CatalogController::class, 'index'])->name('index');
+    Route::get('/product/{id}', [CatalogController::class, 'show'])->name('show');
+});
+
+// ── Buyer Protected Routes (Wajib Autentikasi) ────────────────────────────────
 Route::middleware('auth')->group(function () {
     Route::get('/cart', [CatalogController::class, 'cart'])->name('cart.index');
     Route::get('/favorites', [CatalogController::class, 'favorites'])->name('catalog.favorites');
     Route::post('/favorites/toggle/{productId}', [CatalogController::class, 'toggleFavorite'])->name('favorites.toggle');
 
     Route::prefix('catalog')->name('catalog.')->group(function () {
-        Route::get('/',             [CatalogController::class, 'index'])->name('index');
-        Route::get('/product/{id}', [CatalogController::class, 'show'])->name('show');
         Route::post('/order',       [CatalogController::class, 'storeOrder'])->name('order.store')->middleware('throttle:10,1');
 
         // Riwayat pesanan pembeli

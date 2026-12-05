@@ -13,12 +13,21 @@
             <p class="ss-hero__subtitle">
                 Belanja langsung dari UMKM lokal — segar, berkualitas,<br>dan mendukung nelayan Indonesia.
             </p>
-            <a href="#produk-pilihan" class="ss-hero__cta">
-                <span>Jelajahi Produk</span>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                    <path d="m9 18 6-6-6-6"/>
-                </svg>
-            </a>
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
+                <a href="#produk-pilihan" class="ss-hero__cta">
+                    <span>Jelajahi Produk</span>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <path d="m9 18 6-6-6-6"/>
+                    </svg>
+                </a>
+                @guest
+                <a href="{{ route('login') }}"
+                   class="ss-hero__cta"
+                   style="background:rgba(255,255,255,0.16);color:#FFFFFF;border:1px solid rgba(255,255,255,0.4);backdrop-filter:blur(4px);">
+                    <span>Masuk / Daftar</span>
+                </a>
+                @endguest
+            </div>
         </div>
         <div class="ss-hero__visual" aria-hidden="true">
             <div class="ss-hero__icon-card">🦀<span>Rajungan</span></div>
@@ -26,6 +35,46 @@
             <div class="ss-hero__icon-card">🌾<span>Kerupuk</span></div>
         </div>
     </section>
+
+    {{-- ── SENTRA UMKM MITRA (KHUSUS BERANDA AWAL) ───────────────────────── --}}
+    @if(! $search && $activeCategory === 'all' && isset($stores) && $stores->isNotEmpty())
+    <section style="margin-bottom: var(--sp-6);" aria-label="Sentra UMKM Mitra Madura">
+        <div class="ss-section-header">
+            <div>
+                <h2 class="ss-section-title">Sentra UMKM Mitra Pademawu</h2>
+                <p class="ss-caption">3 unit usaha pengolah hasil laut pesisir Pamekasan, Madura</p>
+            </div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:var(--sp-4);margin-top:var(--sp-3);">
+            @foreach($stores as $store)
+            <a href="{{ route('catalog.index', ['search' => \Illuminate\Support\Str::words($store->name, 2, '')]) }}"
+               class="ss-surface-card"
+               style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;padding:var(--sp-4);transition:transform .15s,box-shadow .15s;">
+                <div>
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+                        <span class="ss-badge" style="background:var(--color-seafoam-bg);color:var(--color-ocean-navy);font-weight:600;">
+                            🏪 UMKM Mitra
+                        </span>
+                        <span class="ss-caption" style="color:var(--color-sea-teal);font-weight:600;">
+                            {{ $store->products_count ?? 0 }} produk
+                        </span>
+                    </div>
+                    <h3 class="ss-h3" style="font-size:15px;font-weight:600;color:var(--color-ocean-navy);margin-bottom:4px;">
+                        {{ $store->name }}
+                    </h3>
+                    <p class="ss-caption" style="line-height:1.5;">
+                        {{ $store->description }}
+                    </p>
+                </div>
+                <div class="ss-caption" style="padding-top:8px;border-top:1px solid var(--color-border);display:flex;justify-content:space-between;align-items:center;">
+                    <span>📍 {{ $store->location_label }}</span>
+                    <span style="color:var(--color-sea-teal);font-weight:600;">Lihat produk →</span>
+                </div>
+            </a>
+            @endforeach
+        </div>
+    </section>
+    @endif
 
     {{-- ── KATEGORI PRODUK ──────────────────────────────── --}}
     <section class="ss-categories" aria-label="Filter kategori produk">
@@ -243,6 +292,19 @@
             </div>
             @endforeach
         </div>
+
+        @guest
+        <div class="ss-surface-card" style="margin-top:var(--sp-5);padding:var(--sp-5);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--sp-4);background:linear-gradient(135deg,#F7F9F8,#EAF6F5);border-color:rgba(22,140,131,0.3);">
+            <div>
+                <h3 class="ss-h3" style="color:var(--color-ocean-navy);font-weight:700;margin-bottom:4px;">Siap Memesan atau Mengelola UMKM SeaSupply?</h3>
+                <p class="ss-caption">Pembeli dapat langsung daftar atau masuk untuk checkout, sementara Pemilik &amp; Pegawai UMKM masuk melalui akun terverifikasi.</p>
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                <a href="{{ route('login') }}" class="ss-btn ss-btn--navy ss-btn--sm">Masuk ke Akun</a>
+                <a href="{{ route('register') }}" class="ss-btn ss-btn--primary ss-btn--sm">Daftar Pembeli</a>
+            </div>
+        </div>
+        @endguest
     </section>
     @endif
 
