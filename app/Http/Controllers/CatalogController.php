@@ -335,7 +335,7 @@ class CatalogController extends Controller
                 'delivery_address' => $o->delivery_address,
                 'buyer_note'       => $o->buyer_note,
                 'payment_proof'    => $o->payment_proof ? Storage::url($o->payment_proof) : null,
-                'date'             => $o->created_at->format('d M Y, H:i'),
+                'date'             => $o->created_at->timezone('Asia/Jakarta')->format('d M Y, H:i') . ' WIB',
             ];
         });
 

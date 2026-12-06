@@ -64,7 +64,7 @@
             <div class="sm:text-right">
                 <div class="text-xs uppercase tracking-wider text-[#83C5BE] font-semibold">Nota &amp; Surat Jalan Pengiriman</div>
                 <div class="text-lg font-mono font-bold mt-0.5">#{{ $order->order_code }}</div>
-                <div class="text-xs text-white/80 mt-0.5">{{ $order->created_at?->format('d M Y, H:i') ?? now()->format('d M Y, H:i') }} WIB</div>
+                <div class="text-xs text-white/80 mt-0.5">{{ ($order->created_at?->timezone('Asia/Jakarta') ?? now('Asia/Jakarta'))->format('d M Y, H:i') }} WIB</div>
             </div>
         </header>
 

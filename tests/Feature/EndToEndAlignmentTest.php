@@ -277,4 +277,54 @@ class EndToEndAlignmentTest extends TestCase
             ->assertDontSee('data-fav-card="' . $product->id . '"', false)
             ->assertSee('Belum ada produk favorit');
     }
+
+    public function test_owner_delete_product_removes_database_row_and_orders_use_wib_timezone(): void
+    {
+        $this->seed(SimulationSeeder::class);
+
+        $this->assertEquals('Asia/Jakarta', config('app.timezone'));
+
+        $owner = User::where('email', 'hasan@seasupply.com')->firstOrFail();
+        $buyer = User::where('email', 'ahmad.pamekasan@seasupply.com')->firstOrFail();
+
+        // Buat produk baru lalu checkout sebelum dihapus untuk memastikan histori order tetap aman
+        $product = Product::create([
+            'store_id'       => \App\Models\Store::firstOrFail()->id,
+            'category_id'    => \App\Models\Category::firstOrFail()->id,
+            'name'           => 'Produk Uji Hapus Permanen',
+            'price'          => 55000,
+            'unit'           => 'kg',
+            'stock_quantity' => 10,
+            'is_active'      => true,
+        ]);
+
+        $orderRes = $this->actingAs($buyer)->postJson(route('catalog.order.store'), [
+            'product_id'       => $product->id,
+            'quantity'         => 1,
+            'recipient_name'   => 'Uji Waktu WIB',
+            'recipient_phone'  => '0812-3333-4444',
+            'delivery_address' => 'Pamekasan, Madura',
+        ]);
+        $orderRes->assertStatus(201);
+        $orderId = $orderRes->json('data.order_id');
+
+        // Halaman pesanan menampilkan jam bertanda WIB
+        $this->actingAs($buyer)
+            ->get(route('catalog.orders'))
+            ->assertStatus(200)
+            ->assertSee('WIB');
+
+        // Owner menghapus produk -> baris benar-benar terhapus permanen dari tabel products
+        $this->actingAs($owner)
+            ->deleteJson(route('owner.products.destroy', $product->id))
+            ->assertStatus(200);
+
+        $this->assertDatabaseMissing('products', ['id' => $product->id]);
+
+        // Snapshot histori order tetap ada dengan product_id = null
+        $this->assertDatabaseHas('order_items', [
+            'order_id'              => $orderId,
+            'product_name_snapshot' => 'Produk Uji Hapus Permanen',
+        ]);
+    }
 }
