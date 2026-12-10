@@ -221,8 +221,11 @@ document.addEventListener('DOMContentLoaded', function () {
             return `
                 <article class="ss-cart-item" data-id="${item.id}">
                     <div class="ss-cart-item__main">
-                        <div class="ss-cart-item__thumb" style="background:${item.gradient};">
-                            <span>${item.emoji || '🐟'}</span>
+                        <div class="ss-cart-item__thumb" style="background:${item.gradient};overflow:hidden;">
+                            ${item.image_src
+                                ? `<img src="${item.image_src}" alt="${item.name}" style="width:100%;height:100%;object-fit:cover;display:block;" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';"><span style="display:none;">${item.emoji || '🐟'}</span>`
+                                : `<span>${item.emoji || '🐟'}</span>`
+                            }
                         </div>
                         <div style="min-width:0;flex:1;">
                             <div style="font-size:11px;font-weight:600;color:var(--color-sea-teal);text-transform:uppercase;">${item.category}</div>

@@ -141,10 +141,21 @@
 
                 {{-- Image / Emoji Placeholder --}}
                 <div class="ss-card__image" style="position:relative;">
+                    @if(!empty($product['image_url']))
+                    <img src="{{ asset('storage/' . $product['image_url']) }}"
+                         alt="{{ $product['name'] }}"
+                         style="width:100%;height:100%;object-fit:cover;display:block;"
+                         onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                    <div class="ss-card__image-placeholder"
+                         style="background:{{ $product['gradient'] }};height:100%;position:absolute;inset:0;display:none;align-items:center;justify-content:center;">
+                        <span style="font-size:52px;filter:drop-shadow(0 2px 6px rgba(0,0,0,.12));">{{ $product['emoji'] }}</span>
+                    </div>
+                    @else
                     <div class="ss-card__image-placeholder"
                          style="background:{{ $product['gradient'] }};height:100%;position:absolute;inset:0;display:flex;align-items:center;justify-content:center;">
                         <span style="font-size:52px;filter:drop-shadow(0 2px 6px rgba(0,0,0,.12));">{{ $product['emoji'] }}</span>
                     </div>
+                    @endif
                     @if(! $product['is_available'])
                     <div style="position:absolute;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;z-index:1;">
                         <span class="ss-badge ss-badge--out-of-stock">Stok Habis</span>

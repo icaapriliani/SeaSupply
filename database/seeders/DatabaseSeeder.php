@@ -90,6 +90,7 @@ class DatabaseSeeder extends Seeder
                 'price'          => 85000,
                 'unit'           => 'kg',
                 'stock_quantity' => 42,
+                'image_url'      => 'products/olahan-rajungan-premium.jpg',
                 'emoji'          => '🦀',
                 'gradient'       => 'linear-gradient(135deg,#FDE8D8,#F4C4A1)',
                 'is_active'      => true,

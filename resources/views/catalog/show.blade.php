@@ -38,9 +38,19 @@
                 padding:var(--sp-6);
                 position:relative;
                 min-height:340px;
+                overflow:hidden;
             " aria-label="Foto produk {{ $product['name'] }}">
+                @if(!empty($product['image_url']))
+                <img src="{{ asset('storage/' . $product['image_url']) }}"
+                     alt="{{ $product['name'] }}"
+                     style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;"
+                     onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-block';">
+                <span style="display:none;font-size:100px;filter:drop-shadow(0 8px 24px rgba(0,0,0,.12));"
+                      aria-hidden="true">{{ $product['emoji'] }}</span>
+                @else
                 <span style="font-size:100px;filter:drop-shadow(0 8px 24px rgba(0,0,0,.12));"
                       aria-hidden="true">{{ $product['emoji'] }}</span>
+                @endif
 
                 {{-- Stock overlay if out of stock --}}
                 @if(!$product['is_available'])
