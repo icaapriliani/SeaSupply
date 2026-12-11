@@ -65,7 +65,7 @@ class LelyWeek3FeaturesTest extends TestCase
     public function test_owner_spk_priority_endpoint_returns_topsis_ranking(): void
     {
         $this->seed(SimulationSeeder::class);
-        $owner = User::where('email', 'hasan@seasupply.local')->firstOrFail();
+        $owner = User::where('email', 'hasan@seasupply.com')->firstOrFail();
 
         $response = $this->actingAs($owner)
             ->getJson(route('owner.orders.spk_priority'));
@@ -88,7 +88,7 @@ class LelyWeek3FeaturesTest extends TestCase
     public function test_owner_financial_summary_endpoint_aggregates_omzet_expenses_and_net_profit(): void
     {
         $this->seed(SimulationSeeder::class);
-        $owner = User::where('email', 'hasan@seasupply.local')->firstOrFail();
+        $owner = User::where('email', 'hasan@seasupply.com')->firstOrFail();
 
         $response = $this->actingAs($owner)
             ->getJson(route('owner.finance.summary'));

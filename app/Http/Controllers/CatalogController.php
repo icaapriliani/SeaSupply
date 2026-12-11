@@ -52,6 +52,11 @@ class CatalogController extends Controller
             ? Favorite::where('user_id', Auth::id())->pluck('product_id')->all()
             : [];
 
+        $stores = Store::where('is_active', true)
+            ->withCount(['products' => fn ($q) => $q->where('is_active', true)])
+            ->orderBy('id', 'asc')
+            ->get();
+
         // Format kategori untuk UI chip (tambahkan chip 'all')
         $categoryChips = collect([
             ['id' => 'all', 'slug' => 'all', 'name' => 'Semua Produk', 'icon' => '🛒']
@@ -70,6 +75,7 @@ class CatalogController extends Controller
             'activeCategory' => $activeCategory,
             'search'         => $search,
             'favoriteIds'    => $favoriteIds,
+            'stores'         => $stores,
         ]);
     }
 
@@ -329,7 +335,7 @@ class CatalogController extends Controller
                 'delivery_address' => $o->delivery_address,
                 'buyer_note'       => $o->buyer_note,
                 'payment_proof'    => $o->payment_proof ? Storage::url($o->payment_proof) : null,
-                'date'             => $o->created_at->format('d M Y, H:i'),
+                'date'             => $o->created_at->timezone('Asia/Jakarta')->format('d M Y, H:i') . ' WIB',
             ];
         });
 

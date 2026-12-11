@@ -106,7 +106,7 @@ class EmployeeController extends Controller
                 'status'           => $o->status,
                 'payment_proof'    => $o->payment_proof ? Storage::url($o->payment_proof) : null,
                 'transaction_type' => $o->transaction_type ?? 'online',
-                'date'             => $o->created_at->format('d M Y, H:i'),
+                'date'             => $o->created_at->timezone('Asia/Jakarta')->format('d M Y, H:i') . ' WIB',
             ];
         });
 

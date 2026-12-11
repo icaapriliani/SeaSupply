@@ -26,7 +26,7 @@ class SherlyWeek3FeaturesTest extends TestCase
 
         $this->owner = User::factory()->create([
             'name'  => 'Pak Hasan',
-            'email' => 'owner-bi@seasupply.local',
+            'email' => 'owner-bi@seasupply.com',
         ]);
 
         $this->store = Store::create([

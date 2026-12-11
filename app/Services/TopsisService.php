@@ -91,7 +91,7 @@ class TopsisService
                 'item_summary'     => ($firstItem?->product_name_snapshot ?? 'Olahan Laut')
                     . ($o->items->count() > 1 ? ' (+' . ($o->items->count() - 1) . ' item)' : ''),
                 'status'           => $o->status,
-                'date'             => $o->created_at?->format('d M Y, H:i') ?? now()->format('d M Y, H:i'),
+                'date'             => ($o->created_at?->timezone('Asia/Jakarta') ?? now('Asia/Jakarta'))->format('d M Y, H:i') . ' WIB',
                 'c1'               => (float) $shippingCost,
                 'c2'               => (float) $distanceKm,
                 'c3'               => (float) $weightKg,

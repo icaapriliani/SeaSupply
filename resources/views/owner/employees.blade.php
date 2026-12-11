@@ -115,12 +115,12 @@
 
             <div class="ss-input-group">
                 <label class="ss-label" for="empEmail">Alamat Email *</label>
-                <input type="email" class="ss-input" id="empEmail" placeholder="pegawai@seasupply.local" required>
+                <input type="email" class="ss-input" id="empEmail" placeholder="pegawai@seasupply.com" required>
             </div>
 
             <div class="ss-input-group">
                 <label class="ss-label" for="empPassword">Kata Sandi Awal *</label>
-                <input type="password" class="ss-input" id="empPassword" placeholder="Minimal 6 karakter" minlength="6" required>
+                <input type="password" class="ss-input" id="empPassword" placeholder="Minimal 5 karakter" minlength="5" required>
                 <span class="ss-caption" style="color:var(--color-muted);">Kata sandi ini digunakan pegawai untuk login pertama kali.</span>
             </div>
 

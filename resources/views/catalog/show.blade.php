@@ -161,6 +161,7 @@
                             aria-label="Tambah {{ $product['name'] }} ke keranjang">
                         🛒 + Keranjang
                     </button>
+                    @auth
                     <button class="ss-btn ss-btn--primary"
                             id="btnBuatPesanan"
                             style="flex:1;min-width:140px;"
@@ -172,6 +173,14 @@
                         </svg>
                         Beli langsung
                     </button>
+                    @else
+                    <a href="{{ route('login') }}"
+                       class="ss-btn ss-btn--primary"
+                       style="flex:1;min-width:140px;"
+                       aria-label="Masuk untuk membeli {{ $product['name'] }}">
+                        Masuk untuk Memesan
+                    </a>
+                    @endauth
                     @else
                     <button class="ss-btn ss-btn--disabled" style="flex:1;" disabled aria-disabled="true">
                         Stok Habis

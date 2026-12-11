@@ -25,38 +25,38 @@ class SimulationSeeder extends Seeder
     {
         // 1. Akun Owner, Pegawai, dan Pembeli Madura (Pamekasan & Sumenep)
         $owner = User::firstOrCreate(
-            ['email' => 'hasan@seasupply.local'],
+            ['email' => 'hasan@seasupply.com'],
             [
                 'name'     => 'Pak Hasan',
                 'phone'    => '0813-9876-5432',
-                'password' => Hash::make('password123'),
+                'password' => Hash::make('12345'),
             ]
         );
 
         $employee = User::firstOrCreate(
-            ['email' => 'rian@seasupply.local'],
+            ['email' => 'rian@seasupply.com'],
             [
                 'name'     => 'Rian Hidayat',
                 'phone'    => '0815-1234-5678',
-                'password' => Hash::make('password123'),
+                'password' => Hash::make('12345'),
             ]
         );
 
         $buyerSumenep = User::firstOrCreate(
-            ['email' => 'siti.sumenep@seasupply.local'],
+            ['email' => 'siti.sumenep@seasupply.com'],
             [
                 'name'     => 'Hj. Siti Aminah',
                 'phone'    => '0819-3344-5566',
-                'password' => Hash::make('password123'),
+                'password' => Hash::make('12345'),
             ]
         );
 
         $buyerPamekasan = User::firstOrCreate(
-            ['email' => 'ahmad.pamekasan@seasupply.local'],
+            ['email' => 'ahmad.pamekasan@seasupply.com'],
             [
                 'name'     => 'Ahmad Fauzi',
                 'phone'    => '0852-7788-9900',
-                'password' => Hash::make('password123'),
+                'password' => Hash::make('12345'),
             ]
         );
 

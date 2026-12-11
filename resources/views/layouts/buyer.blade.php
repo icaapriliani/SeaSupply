@@ -18,7 +18,7 @@
     <div class="ss-nav__inner">
 
         {{-- Brand --}}
-        <a href="{{ route('catalog.index') }}" class="ss-nav__brand" aria-label="SeaSupply - Halaman Utama">
+        <a href="{{ route('home') }}" class="ss-nav__brand" aria-label="SeaSupply - Halaman Utama">
             <div class="ss-nav__brand-icon" aria-hidden="true">🌊</div>
             SeaSupply
         </a>
@@ -46,8 +46,8 @@
         {{-- Nav Links --}}
         <ul class="ss-nav__links" role="list">
             <li>
-                <a href="{{ route('catalog.index') }}"
-                   class="ss-nav__link {{ request()->routeIs('catalog.index') && !request()->routeIs('catalog.products') ? 'active' : '' }}"
+                <a href="{{ route('home') }}"
+                   class="ss-nav__link {{ request()->routeIs('home') ? 'active' : '' }}"
                    aria-label="Beranda">
                     <span class="ss-nav__link-icon" aria-hidden="true">
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -59,7 +59,7 @@
             </li>
             <li>
                 <a href="{{ route('catalog.index') }}"
-                   class="ss-nav__link"
+                   class="ss-nav__link {{ request()->routeIs('catalog.index') || request()->routeIs('catalog.show') ? 'active' : '' }}"
                    aria-label="Produk">
                     <span class="ss-nav__link-icon" aria-hidden="true">
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -158,6 +158,9 @@
                 <a href="{{ route('login') }}" class="ss-btn ss-btn--primary ss-btn--sm" style="font-size:12px;padding:6px 12px;">
                     Masuk
                 </a>
+                <a href="{{ route('register') }}" class="ss-btn ss-btn--outline ss-btn--sm ss-nav__profile-btn" style="font-size:12px;padding:6px 12px;">
+                    Daftar
+                </a>
             @endauth
         </div>
 
@@ -166,7 +169,7 @@
 
 {{-- ── MOBILE BOTTOM NAVIGATION (Khusus Layar Smartphone Android/iOS) ── --}}
 <nav class="ss-mobile-nav" aria-label="Navigasi bawah mobile">
-    <a href="{{ route('catalog.index') }}" class="ss-mobile-nav__item {{ request()->routeIs('catalog.index') && !request()->routeIs('catalog.orders*') ? 'active' : '' }}">
+    <a href="{{ route('home') }}" class="ss-mobile-nav__item {{ request()->routeIs('home') || (request()->routeIs('catalog.index') && !request()->routeIs('catalog.orders*')) ? 'active' : '' }}">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
         </svg>

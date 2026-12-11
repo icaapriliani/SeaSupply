@@ -18,29 +18,29 @@ class DatabaseSeeder extends Seeder
     {
         // 1. Users
         $owner = User::firstOrCreate(
-            ['email' => 'hasan@seasupply.local'],
+            ['email' => 'hasan@seasupply.com'],
             [
                 'name'     => 'Pak Hasan',
                 'phone'    => '0813-9876-5432',
-                'password' => Hash::make('password123'),
+                'password' => Hash::make('12345'),
             ]
         );
 
         $employee = User::firstOrCreate(
-            ['email' => 'rian@seasupply.local'],
+            ['email' => 'rian@seasupply.com'],
             [
                 'name'     => 'Rian Hidayat',
                 'phone'    => '0815-1234-5678',
-                'password' => Hash::make('password123'),
+                'password' => Hash::make('12345'),
             ]
         );
 
         $buyer = User::firstOrCreate(
-            ['email' => 'budi@seasupply.local'],
+            ['email' => 'budi@seasupply.com'],
             [
                 'name'     => 'Budi Santoso',
                 'phone'    => '0812-3456-7890',
-                'password' => Hash::make('password123'),
+                'password' => Hash::make('12345'),
             ]
         );
 

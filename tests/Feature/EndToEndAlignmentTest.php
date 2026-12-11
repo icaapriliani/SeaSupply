@@ -15,17 +15,37 @@ class EndToEndAlignmentTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_unauthenticated_users_are_locked_to_login_and_demo_routes_are_disabled(): void
+    public function test_guests_see_beranda_first_while_staff_and_checkout_require_login(): void
     {
-        $this->get('/')->assertRedirect(route('login'));
-        $this->get('/catalog')->assertRedirect(route('login'));
+        $this->seed(SimulationSeeder::class);
+        $product = Product::where('is_active', true)->firstOrFail();
+
+        // Tampilan awal (/) & katalog dapat dibuka tamu sebelum login
+        $home = $this->get('/');
+        $home->assertStatus(200);
+        $home->assertSee('Temukan produk');
+        $home->assertSee('Sentra UMKM Mitra Pademawu');
+        $home->assertSee('Olahan Rajungan Hj. Abdul Aziz');
+        $home->assertSee($product->name);
+
+        $this->get('/catalog')->assertStatus(200);
+        $this->get('/catalog/product/' . $product->id)
+            ->assertStatus(200)
+            ->assertSee('Masuk untuk Memesan');
+
+        // Akses keranjang, favorit, pesanan, profil, dan panel staf tetap wajib login
         $this->get('/cart')->assertRedirect(route('login'));
+        $this->get('/favorites')->assertRedirect(route('login'));
+        $this->get('/catalog/orders')->assertRedirect(route('login'));
+        $this->get('/owner/dashboard')->assertRedirect(route('login'));
+        $this->get('/employee/orders')->assertRedirect(route('login'));
         $this->postJson('/catalog/order', [])->assertStatus(401);
+        $this->postJson('/favorites/toggle/' . $product->id)->assertStatus(401);
 
         $loginPage = $this->get('/login');
         $loginPage->assertStatus(200);
         $loginPage->assertDontSee('1-Click Demo Login');
-        $loginPage->assertDontSee('Kembali ke Katalog Publik');
+        $loginPage->assertSee('Kembali ke Beranda');
 
         $this->get('/login/demo/owner')->assertStatus(404);
         $this->get('/login/demo/employee')->assertStatus(404);
@@ -36,22 +56,22 @@ class EndToEndAlignmentTest extends TestCase
         $this->seed(SimulationSeeder::class);
 
         $this->post('/login', [
-            'email'    => 'hasan@seasupply.local',
-            'password' => 'password123',
+            'email'    => 'hasan@seasupply.com',
+            'password' => '12345',
         ])->assertRedirect(route('owner.dashboard'));
 
         $this->post('/logout');
 
         $this->post('/login', [
-            'email'    => 'rian@seasupply.local',
-            'password' => 'password123',
+            'email'    => 'rian@seasupply.com',
+            'password' => '12345',
         ])->assertRedirect(route('employee.orders'));
 
         $this->post('/logout');
 
         $this->post('/login', [
-            'email'    => 'ahmad.pamekasan@seasupply.local',
-            'password' => 'password123',
+            'email'    => 'ahmad.pamekasan@seasupply.com',
+            'password' => '12345',
         ])->assertRedirect(route('catalog.index'));
     }
 
@@ -60,9 +80,9 @@ class EndToEndAlignmentTest extends TestCase
         Storage::fake('public');
         $this->seed(SimulationSeeder::class);
 
-        $buyer    = User::where('email', 'ahmad.pamekasan@seasupply.local')->firstOrFail();
-        $owner    = User::where('email', 'hasan@seasupply.local')->firstOrFail();
-        $employee = User::where('email', 'rian@seasupply.local')->firstOrFail();
+        $buyer    = User::where('email', 'ahmad.pamekasan@seasupply.com')->firstOrFail();
+        $owner    = User::where('email', 'hasan@seasupply.com')->firstOrFail();
+        $employee = User::where('email', 'rian@seasupply.com')->firstOrFail();
 
         $product      = Product::where('name', 'like', '%Rajungan%')->firstOrFail();
         $initialStock = $product->stock_quantity;
@@ -138,9 +158,9 @@ class EndToEndAlignmentTest extends TestCase
         Storage::fake('public');
         $this->seed(SimulationSeeder::class);
 
-        $buyer    = User::where('email', 'ahmad.pamekasan@seasupply.local')->firstOrFail();
-        $owner    = User::where('email', 'hasan@seasupply.local')->firstOrFail();
-        $employee = User::where('email', 'rian@seasupply.local')->firstOrFail();
+        $buyer    = User::where('email', 'ahmad.pamekasan@seasupply.com')->firstOrFail();
+        $owner    = User::where('email', 'hasan@seasupply.com')->firstOrFail();
+        $employee = User::where('email', 'rian@seasupply.com')->firstOrFail();
         $product  = Product::where('is_active', true)->firstOrFail();
 
         // Pembeli checkout (belum unggah bukti bayar)
@@ -210,7 +230,7 @@ class EndToEndAlignmentTest extends TestCase
     {
         $this->seed(SimulationSeeder::class);
 
-        $buyer   = User::where('email', 'ahmad.pamekasan@seasupply.local')->firstOrFail();
+        $buyer   = User::where('email', 'ahmad.pamekasan@seasupply.com')->firstOrFail();
         $product = Product::where('is_active', true)->firstOrFail();
 
         // Katalog & halaman detail menampilkan tombol favorit yang aktif
@@ -256,5 +276,55 @@ class EndToEndAlignmentTest extends TestCase
             ->assertStatus(200)
             ->assertDontSee('data-fav-card="' . $product->id . '"', false)
             ->assertSee('Belum ada produk favorit');
+    }
+
+    public function test_owner_delete_product_removes_database_row_and_orders_use_wib_timezone(): void
+    {
+        $this->seed(SimulationSeeder::class);
+
+        $this->assertEquals('Asia/Jakarta', config('app.timezone'));
+
+        $owner = User::where('email', 'hasan@seasupply.com')->firstOrFail();
+        $buyer = User::where('email', 'ahmad.pamekasan@seasupply.com')->firstOrFail();
+
+        // Buat produk baru lalu checkout sebelum dihapus untuk memastikan histori order tetap aman
+        $product = Product::create([
+            'store_id'       => \App\Models\Store::firstOrFail()->id,
+            'category_id'    => \App\Models\Category::firstOrFail()->id,
+            'name'           => 'Produk Uji Hapus Permanen',
+            'price'          => 55000,
+            'unit'           => 'kg',
+            'stock_quantity' => 10,
+            'is_active'      => true,
+        ]);
+
+        $orderRes = $this->actingAs($buyer)->postJson(route('catalog.order.store'), [
+            'product_id'       => $product->id,
+            'quantity'         => 1,
+            'recipient_name'   => 'Uji Waktu WIB',
+            'recipient_phone'  => '0812-3333-4444',
+            'delivery_address' => 'Pamekasan, Madura',
+        ]);
+        $orderRes->assertStatus(201);
+        $orderId = $orderRes->json('data.order_id');
+
+        // Halaman pesanan menampilkan jam bertanda WIB
+        $this->actingAs($buyer)
+            ->get(route('catalog.orders'))
+            ->assertStatus(200)
+            ->assertSee('WIB');
+
+        // Owner menghapus produk -> baris benar-benar terhapus permanen dari tabel products
+        $this->actingAs($owner)
+            ->deleteJson(route('owner.products.destroy', $product->id))
+            ->assertStatus(200);
+
+        $this->assertDatabaseMissing('products', ['id' => $product->id]);
+
+        // Snapshot histori order tetap ada dengan product_id = null
+        $this->assertDatabaseHas('order_items', [
+            'order_id'              => $orderId,
+            'product_name_snapshot' => 'Produk Uji Hapus Permanen',
+        ]);
     }
 }

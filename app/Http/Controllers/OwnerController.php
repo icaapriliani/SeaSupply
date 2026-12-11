@@ -89,7 +89,7 @@ class OwnerController extends Controller
                 'unit'         => $firstItem?->unit_snapshot ?? 'kg',
                 'total_amount' => $o->subtotal,
                 'status'       => $o->status,
-                'date'         => $o->created_at->format('d M Y, H:i'),
+                'date'         => $o->created_at->timezone('Asia/Jakarta')->format('d M Y, H:i') . ' WIB',
             ];
         });
 
@@ -237,18 +237,27 @@ class OwnerController extends Controller
     }
 
     /**
-     * DELETE /owner/products/{id} (Soft Delete / Arsipkan Produk Sesuai Design System)
+     * DELETE /owner/products/{id} (Hapus Produk Permanen dari Katalog & Database; Histori Order Tetap Aman)
      */
     public function destroyProduct($id)
     {
         $store = $this->getOwnerStore();
-        $product = Product::whereIn('store_id', $this->getOwnedStoreIds($store))->findOrFail($id);
+        $product = Product::withTrashed()->whereIn('store_id', $this->getOwnedStoreIds($store))->findOrFail($id);
 
         $name = $product->name;
-        $product->delete(); // Soft delete
+
+        if ($product->image_url) {
+            $relativePath = ltrim(str_replace('/storage/', '', parse_url($product->image_url, PHP_URL_PATH) ?? ''), '/');
+            if ($relativePath && Storage::disk('public')->exists($relativePath)) {
+                Storage::disk('public')->delete($relativePath);
+            }
+        }
+
+        // Hapus permanen baris produk dari tabel MySQL (order_items.product_id otomatis NULL via nullOnDelete)
+        $product->forceDelete();
 
         return response()->json([
-            'message' => "Produk '{$name}' berhasil dihapus dari katalog.",
+            'message' => "Produk '{$name}' berhasil dihapus dari katalog dan database.",
         ]);
     }
 
@@ -280,7 +289,7 @@ class OwnerController extends Controller
                     'status'           => $o->status,
                     'payment_proof'    => $o->payment_proof ? Storage::url($o->payment_proof) : null,
                     'transaction_type' => $o->transaction_type ?? 'online',
-                    'date'             => $o->created_at->format('d M Y, H:i'),
+                    'date'             => $o->created_at->timezone('Asia/Jakarta')->format('d M Y, H:i') . ' WIB',
                 ];
             });
 
@@ -506,7 +515,7 @@ class OwnerController extends Controller
         $validated = $request->validate([
             'name'          => 'required|string|max:255',
             'email'         => 'required|email|max:255|unique:users,email',
-            'password'      => 'required|string|min:6',
+            'password'      => 'required|string|min:5',
             'permissions'   => 'nullable|array',
             'permissions.*' => 'string|in:orders.read,orders.update_status,products.read',
         ]);
@@ -1046,7 +1055,7 @@ class OwnerController extends Controller
                 'total_weight'  => $weight,
                 'item_summary'  => ($firstItem?->product_name_snapshot ?? 'Olahan Laut') . ($o->items->count() > 1 ? ' (+' . ($o->items->count() - 1) . ' item)' : ''),
                 'status'        => $o->status,
-                'date'          => $o->created_at->format('d M Y, H:i'),
+                'date'          => $o->created_at->timezone('Asia/Jakarta')->format('d M Y, H:i') . ' WIB',
                 'c1'            => max(1, (float) $o->subtotal),
                 'c2'            => $weight,
                 'c3'            => max(1, $distance),
